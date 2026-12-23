@@ -157,6 +157,27 @@ h2 .en{font-size:.72em}
 .rotico svg{width:64px;height:64px;animation:tilt 2.4s ease-in-out infinite}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){.rotico svg,.stars svg.on,.mini.recording{animation:none}}
+
+/* Creativo editor */
+#ed{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:inherit}
+#ed > *{pointer-events:auto}
+#ed button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.edBar{position:absolute;display:flex;gap:8px;align-items:center}
+.edTop{top:max(8px,env(safe-area-inset-top,0px));left:10px;right:10px;justify-content:space-between}
+.edTop .mid{display:flex;gap:8px}
+.edT{width:clamp(48px,11vmin,66px);height:clamp(48px,11vmin,66px);border-radius:18px;border:4px solid #2a1d4a;background:#fff7e8;font-size:clamp(24px,6vmin,36px);line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 4px 0 #2a1d4a;cursor:pointer;flex:0 0 auto;transition:transform .12s}
+.edT:active{transform:translateY(3px)}
+.edT.on{background:#ffd23f;transform:scale(1.12);box-shadow:0 0 0 4px #fff,0 4px 0 #2a1d4a}
+.edT:disabled{opacity:.4}
+.edT.sure{background:#ff4d6d;animation:pulse .4s infinite alternate}
+.edT.play{background:#7ae040;width:clamp(60px,14vmin,86px);height:clamp(60px,14vmin,86px);border-radius:50%;font-size:clamp(28px,7vmin,42px)}
+#edTools{bottom:max(8px,env(safe-area-inset-bottom,0px));left:8px;right:8px;overflow-x:auto;padding:8px 6px 10px;background:rgba(29,22,64,.55);border-radius:24px;scrollbar-width:none}
+#edTools::-webkit-scrollbar{display:none}
+#edThemes{top:calc(max(8px,env(safe-area-inset-top,0px)) + clamp(60px,14vmin,80px));left:50%;transform:translateX(-50%);flex-wrap:wrap;justify-content:center;max-width:92vw;padding:10px;background:rgba(29,22,64,.8);border-radius:24px}
+#edThemes .edT{color:#000}
+.edArrow{position:absolute;top:42%;width:clamp(46px,10vmin,64px);height:clamp(70px,16vmin,100px);border-radius:20px;border:none;background:rgba(29,22,64,.45);color:#fff;font-size:clamp(26px,6vmin,40px);display:grid;place-items:center;touch-action:none}
+#edL{left:6px} #edR{right:6px}
+.pill.build{background:#22b8a7}
 </style>
 
 <canvas id="game" aria-label="Gioco: tocca per saltare, tieni premuto per saltare più in alto"></canvas>
@@ -180,6 +201,7 @@ h2 .en{font-size:.72em}
   <div class="row">
     <button class="pill" id="bPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l15 9-15 9z"/></svg>Gioca <span class="en">Play</span></button>
     <button class="pill optbtn" id="bOpt2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Opzioni <span class="en">Options</span></button>
+    <button class="pill build" id="bCreate">🛠️ Crea <span class="en">Build</span></button>
     <button class="pill medbtn" id="bMed">🏅 Medaglie <span class="en">Medals</span></button>
     <button class="pill alt" id="bChar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="5"/><path d="M3 22c1-6 5-8 9-8s8 2 9 8z"/></svg>Personaggio <span class="en">Me</span></button>
   </div>
@@ -211,6 +233,29 @@ h2 .en{font-size:.72em}
       <div class="panel" id="panel"></div>
     </div>
   </div>
+</div>
+
+
+<div id="edSlots" class="overlay dim" hidden>
+  <button class="btn corner l" id="edSlotBack" aria-label="Indietro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <h2>🛠️ Costruisci il tuo livello <span class="en">· Build your level</span></h2>
+  <div class="levels" id="edSlotList"></div>
+</div>
+<div id="ed" hidden>
+  <div class="edBar edTop">
+    <button class="edT" id="edBack" aria-label="Indietro">⬅️</button>
+    <div class="mid">
+      <button class="edT" id="edTheme" aria-label="Sfondo · Background">🏙️</button>
+      <button class="edT" id="edSpeed" aria-label="Velocità · Speed">🏃</button>
+      <button class="edT" id="edUndo" aria-label="Annulla · Undo">↩️</button>
+      <button class="edT" id="edTrash" aria-label="Cancella tutto · Clear">🗑️</button>
+    </div>
+    <button class="edT play" id="edPlay" aria-label="Gioca · Play">▶️</button>
+  </div>
+  <div class="edBar" id="edThemes" hidden></div>
+  <button class="edArrow" id="edL" aria-label="Indietro">◀</button>
+  <button class="edArrow" id="edR" aria-label="Avanti">▶</button>
+  <div class="edBar" id="edTools"></div>
 </div>
 
 <div id="stable" class="overlay dim" hidden>
@@ -406,6 +451,7 @@ const itemKind = (th, x)=> THEMES[th].item==='game' ? GAME_IT[Math.floor(hash(Ma
 function unlockedPows(li){ const s = []; for (const i of ORDER.slice(0, ORDER.indexOf(li) + 1)) if (LEVELS[i].pow && s.indexOf(LEVELS[i].pow) < 0) s.push(LEVELS[i].pow); return s.length ? s : ['shoes']; }
 
 function genLevel(li){
+  if (LEVELS[li].custom) return genCustom(li);
   const LV = LEVELS[li], r = mulberry32(4242+li*101+(PRO?77:0)), R = (a,b)=>a+r()*(b-a), pick = a=>a[Math.floor(r()*a.length)];
   const L = {vzs:[], surps:[], pal:LV.pal || null, piano:!!LV.piano, truckAll:!!LV.truckAll, cpList:[], gaunts:[], spins:[], li, gd:!!LV.gd, gd2:!!LV.gd2, plats:[], items:[], obst:[], pows:[], friends:[], springs:[], boosts:[], balloons:[], haz:[], orbs:[], portals:[], hints:[], drops:[], zips:[], saws:[], rings:[], coins:[], boss:null, coinsN:0, pro:PRO, dmg: LV.baby ? 1 : (li >= 3 || PRO) ? 2 : 1, themes: LV.theme==='mix' ? MIX : [LV.theme]};
   const LVLEN = LV.length * (PRO && !LV.gd && !LV.baby ? 1.6 : 1);
@@ -1824,6 +1870,7 @@ function update(dt){
   t += dt;
   if (state==='race' || state==='racedone'){ updateRace(dt); return; }
   if (state==='tramp' || state==='trampdone'){ updateTramp(dt); return; }
+  if (state==='edit'){ updateEdit(dt); return; }
   if (state==='intro' || state==='paused' || state==='stable') return;
   if (state==='mini'){ updateMini(dt); return; }
   if (state==='oops'){ oopsT += dt; updateParts(dt); if (oopsT > (L.gd ? 0.8 : 1.7)) respawnFromCheckpoint(); return; }
@@ -5152,10 +5199,11 @@ function draw(){
   if (thB){ ctx.globalAlpha = mixA; BG[thB](); ctx.globalAlpha = 1; }
   const bp = beatPulse(), dp = dropPulse(), toon = !!(TOONBG[thA] || thA==='home' || thA==='nursery') && st!=='geo'; if (!toon) drawLasers(bp);
   if (st!=='geo' && st!=='mc' && st!=='lego' && !toon) drawAmbient(thA);
-  const zm = state==='thumb' ? 1 : 1 + 0.012*bp + 0.035*dp;
+  const zm = (state==='thumb' || state==='edit') ? 1 : 1 + 0.012*bp + 0.035*dp;
   if (cyW < -40) drawSkyHigh(cyW);
   wT(zm, cyW);
   drawWorld(st);
+  if (state==='edit') edDrawOverlay();
   if (st==='mc'){
     ctx = main; ctx.setTransform(1,0,0,1,0,0); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(pix, 0, 0, pix.width, pix.height, 0, 0, pix.width*2*DPR, pix.height*2*DPR);
@@ -5164,7 +5212,7 @@ function draw(){
   ctx.setTransform(DPR*S,0,0,DPR*S,0,OY*DPR);
   if (state!=='thumb') drawPostFX();
   if (st==='mc') drawNameTag();
-  if (state!=='attract' && state!=='intro') drawHUD();
+  if (state!=='attract' && state!=='intro' && state!=='edit') drawHUD();
   if (bp > 0.02 && !toon){ const gw = 70, al = 0.35*bp, hue = (t*90) % 360;
     let gr = ctx.createLinearGradient(0,0,0,gw); gr.addColorStop(0,'hsla('+hue+',100%,60%,'+al+')'); gr.addColorStop(1,'hsla('+hue+',100%,60%,0)'); ctx.fillStyle = gr; ctx.fillRect(0,0,VW,gw);
     gr = ctx.createLinearGradient(0,VH,0,VH-gw); gr.addColorStop(0,'hsla('+((hue+180)%360)+',100%,60%,'+al+')'); gr.addColorStop(1,'hsla('+((hue+180)%360)+',100%,60%,0)'); ctx.fillStyle = gr; ctx.fillRect(0,VH-gw,VW,gw); }
@@ -5209,7 +5257,7 @@ function drawLasers(bp){
 }
 
 // ---------- screens ----------
-const screens = {}; ['welcome','home','map','custom','stable','intro','rotate','pause','done','options','medals'].forEach(id=>screens[id]=document.getElementById(id));
+const screens = {}; ['welcome','home','map','custom','stable','intro','rotate','pause','done','options','medals','edSlots','ed'].forEach(id=>screens[id]=document.getElementById(id));
 function show(id){ for (const k in screens) screens[k].hidden = k !== id; }
 function hideAll(){ for (const k in screens) screens[k].hidden = true; }
 function setTitle(){
@@ -5238,7 +5286,7 @@ function thumb(c, li){
       return;
     }
     curLi = li; L = genLevel(li); R = null; pet = null;
-    camX = LEVELS[li].theme==='mix' ? L.segLen*2.4 : 1250;
+    camX = LEVELS[li].custom ? (CL && CL.objs.length ? Math.max(-200, Math.min(...CL.objs.map(o=>o.x)) - 300) : 120) : LEVELS[li].theme==='mix' ? L.segLen*2.4 : 1250;
     P = freshPlayer(camX+VW*0.3, 400); pow = {shoes:0, lego:0, blocks:0, truck:0, piano:0, fly:0, geo:0};
     const pl = platUnder(P.x); P.y = pl ? pl.y : 400; P.anim = 1;
     ctx.setTransform(1,0,0,1,0,0);
@@ -5297,6 +5345,7 @@ document.getElementById('introRec').addEventListener('click', e=>{
 });
 function openLevel(i){
   const lv = LEVELS[i];
+  if (lv.custom){ edPlay(); return; }
   if (lv.type==='race'){ curLi = i; state = 'stable'; buildStables(); show('stable'); return; }
   startLevel(i, false);
   if (lv.type==='tramp'){
@@ -5510,6 +5559,7 @@ function drawTramp(){
   if (OY > 0){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle = '#7ccf6a'; ctx.fillRect(0, OY+VH*S-1, CW, OY+2); }
 }
 function finishLevel(){
+  if (L.custom){ state = 'done'; doneT = 0; fwT = 0; sfx.fanfare(); VOX.cheer(); say('win'); pop('FINISH! Traguardo!', '#ffd23f'); const g = L.goals; L.starsWon = count >= g[2] ? 3 : count >= g[1] ? 2 : count >= g[0] ? 1 : 0; L.newRecord = false; return; }
   state = 'done'; doneT = 0; fwT = 0; sfx.fanfare(); VOX.cheer(); say('win'); pop('FINISH! Traguardo!', '#ffd23f');
   const g = L.goals, n = count >= g[2] ? 3 : count >= g[1] ? 2 : count >= g[0] ? 1 : 0;
   L.newRecord = count > (bestArr()[curLi]||0); if (L.newRecord) bestArr()[curLi] = count;
@@ -5547,6 +5597,7 @@ function showDone(){
     document.getElementById('goalLine').textContent += extra.length ? '\n' + extra.join('  ·  ') : '';
   }
   document.getElementById('dNext').hidden = last;
+  if (L && L.custom){ document.getElementById('dNext').hidden = true; document.getElementById('scoreLine').textContent = '★ ' + count + (L.hitsTaken ? '' : '  ·  💯 Senza farti male!'); document.getElementById('goalLine').textContent = '🛠️ Il tuo livello! · Your level!'; }
   show('done');
 }
 function pauseGame(){ if (state!=='play' && state!=='race' && state!=='mini' && state!=='tramp') return; screens.pause.dataset.prev = state; state = 'paused'; holding = false; refreshToggles(); show('pause'); }
@@ -5607,10 +5658,10 @@ document.getElementById('custBack').addEventListener('click', ()=>{ AV.name = do
 document.getElementById('introGo').addEventListener('click', go);
 document.getElementById('rotOk').addEventListener('click', ()=>{ rotateResume(); });
 document.getElementById('pResume').addEventListener('click', resumeGame);
-document.getElementById('pMap').addEventListener('click', goMap);
+document.getElementById('pMap').addEventListener('click', ()=>{ if (L && L.custom) edOpen(edSlot); else goMap(); });
 document.getElementById('pMusic').addEventListener('click', ()=>{ musicOn = !musicOn; store.set('corri4-music', musicOn); if (musOut) musOut.gain.value = musicOn ? 0.78 : 0; refreshToggles(); });
 document.getElementById('pSfx').addEventListener('click', ()=>{ sfxOn = !sfxOn; store.set('corri4-sfx', sfxOn); if (sfxGain) sfxGain.gain.value = sfxOn ? 1 : 0; refreshToggles(); });
-document.getElementById('dMap').addEventListener('click', goMap);
+document.getElementById('dMap').addEventListener('click', ()=>{ if (L && L.custom) edOpen(edSlot); else goMap(); });
 document.getElementById('dAgain').addEventListener('click', ()=>{ if (R){ hideAll(); startRace(R.si); } else openLevel(curLi); });
 document.getElementById('dNext').addEventListener('click', ()=>{ R = null; openLevel(nextOf(curLi) ?? curLi); });
 sure('wipeAll', 'Cancello TUTTO, anche le registrazioni?', ()=>{
@@ -5781,6 +5832,224 @@ addEventListener('keydown', e=>{
 addEventListener('keyup', e=>{ if (e.code==='Space' || e.code==='ArrowUp' || e.code==='KeyW') holding = false; });
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) pauseGame(); });
 cv.addEventListener('contextmenu', e=>e.preventDefault());
+
+// ---------- Creativo: build your own level (3 slots, saved on this device) ----------
+const CUSTOM_LI = LEVELS.length;
+const ED_X0 = 240, ED_CW = 120, ED_MAXC = 100, ED_H = [220, 280, 340, 400, 460];
+const ED_TH = [['city','🏙️'],['school','🏫'],['desert','🏜️'],['town','🏘️'],['lake','🏞️'],['chess','♟️'],['home','🏠'],['nursery','🧸'],['geo','🟪']];
+const ED_SP = [['🐢', 250], ['🏃', 305], ['🚀', 360]];
+const ED_POW = [['shoes','👟'],['lego','🧩'],['blocks','⛏️'],['truck','🛻'],['piano','🎹'],['fly','🦸'],['geo','🟪']];
+const ED_TOOLS = [
+  ['ground','🧱','Terreno · Ground'], ['hole','🕳️','Buco · Hole'], ['plat','☁️','Piattaforma · Platform'],
+  ['star','⭐','Stella · Star'], ['spike','🔺','Punta · Spike'], ['obst','📦','Ostacolo · Obstacle'], ['saw','⚙️','Sega · Saw'],
+  ['spring','🦘','Molla · Spring'], ['ring','⭕','Anello · Ring'], ['pow','⚡','Potere · Power'], ['surp','🎁','Sorpresa · Surprise'],
+  ['cp','🚩','Bandierina · Checkpoint'], ['erase','🧽','Gomma · Eraser']
+];
+LEVELS.push({name:'Il mio livello', custom:true, extra:true, pow:null, length:4000,
+  get theme(){ return CL ? CL.th : 'city'; }, get gd(){ return !!CL && CL.th==='geo'; }, get speed(){ return ED_SP[CL ? CL.sp|0 : 1][1]; }});
+let CL = null, edSlot = 0, edTool = 'ground', edPowI = 0, edUndo = [], edPan = 0, edPtr = null;
+let edSlotsData = store.get('corri4-create', [null, null, null]);
+if (!Array.isArray(edSlotsData) || edSlotsData.length !== 3) edSlotsData = [null, null, null];
+const edBlank = ()=>({th:'city', sp:1, cols:[], objs:[]});
+const edCol = (c, i)=> i < 0 ? 400 : i < c.cols.length && c.cols[i] != null ? c.cols[i] : 400;
+const edColAt = x => Math.floor((x - ED_X0)/ED_CW);
+function edLen(c){
+  let last = -1;
+  for (let i=0;i<c.cols.length;i++) if (edCol(c, i) !== 400) last = i;
+  for (const o of c.objs) last = Math.max(last, edColAt(o.x + (o.k==='plat' ? 90 : 0)));
+  return clamp(last + 6, 16, ED_MAXC);
+}
+function edSurf(c, x, y){
+  // the first surface under the point (ground or a floating platform), else the lowest one there
+  const cand = [], gy = x < ED_X0 ? 400 : edCol(c, edColAt(x));
+  if (gy) cand.push(gy);
+  for (const o of c.objs) if (o.k==='plat' && Math.abs(o.x - x) <= 92) cand.push(o.y);
+  const below = cand.filter(v=>v >= y - 40).sort((a, b)=>a - b);
+  return below.length ? below[0] : cand.length ? Math.max(...cand) : null;
+}
+function genCustom(li){
+  const c = CL || edBlank(), th = c.th, r = mulberry32(777);
+  const L = {vzs:[], surps:[], pal:null, piano:false, truckAll:false, cpList:[], gaunts:[], spins:[], li, gd:th==='geo', gd2:false, plats:[], items:[], obst:[], pows:[], friends:[], springs:[], boosts:[], balloons:[], haz:[], orbs:[], portals:[], hints:[], drops:[], zips:[], saws:[], rings:[], coins:[], boss:null, coinsN:0, pro:false, dmg:1, themes:[th], custom:true, miniDone:true};
+  L.segLen = 1e9; L.themeAt = ()=>th; L.arenaSum = 0; L.checkX = null;
+  let idx = 1;
+  const plat = (px, w, py, ex)=>{ const p = Object.assign({x:px, w, y:py, y0:py, s:idx++, th}, ex||{}); L.plats.push(p); return p; };
+  const n = edLen(c);
+  let sx = -480, sy = 400;
+  for (let i=0; i<=n; i++){
+    const y = i < n ? edCol(c, i) : -1, x = ED_X0 + i*ED_CW;
+    if (y !== sy){ if (sy > 0) plat(sx, x - sx, sy); sx = x; sy = y; }
+  }
+  for (const o of c.objs) if (o.k==='plat') plat(o.x - 90, 180, o.y);
+  let oi = 0;
+  for (const o of c.objs){
+    if (o.k==='plat') continue;
+    if (o.k==='star'){ L.items.push({x:o.x, y:o.y}); continue; }
+    if (o.k==='ring'){ L.rings.push({x:o.x, y:o.y, r:52, done:false}); continue; }
+    if (o.k==='pow'){ L.pows.push({x:o.x, y:o.y, t:(ED_POW[o.p|0] || ED_POW[0])[0]}); continue; }
+    if (o.k==='cp'){ L.cpList.push({x:o.x}); continue; }
+    const g = edSurf(c, o.x, o.y); if (g == null) continue;
+    if (o.k==='spike') L.obst.push(mkObst(o.x, g, 'spike', r));
+    else if (o.k==='obst') L.obst.push(mkObst(o.x, g, THEMES[th].obst[oi++ % 3], r));
+    else if (o.k==='saw') L.saws.push({x:o.x, gy:g, r:24, ph:(o.x*0.013) % 6, w:2.6, y:g - 60});
+    else if (o.k==='spring') L.springs.push({x:o.x, y:g, t:-9});
+    else if (o.k==='surp') L.surps.push({x:o.x, y:g - 64, ph:hash(o.x)*6});
+  }
+  L.cpList.sort((a, b)=>a.x - b.x);
+  const xe = ED_X0 + n*ED_CW;
+  L.fin = plat(xe, 1800, 400, {fin:true});
+  L.finishX = xe + 380; L.checkX = L.finishX*0.5;
+  L.items.forEach(i=>{ i.taken = false; i.ox = i.x; i.oy = i.y; }); L.pows.forEach(p=>p.taken = false);
+  L.totalItems = L.items.length;
+  const M = L.items.length + 2*L.rings.length;
+  L.goals = [0.4, 0.7, 1].map(k=>Math.round(M*k));
+  return L;
+}
+function edSave(){ edSlotsData[edSlot] = CL; store.set('corri4-create', edSlotsData); }
+function edRebuild(){ const cx = camX; L = genLevel(CUSTOM_LI); camX = cx; }
+function edPush(){ edUndo.push(JSON.stringify(CL)); if (edUndo.length > 60) edUndo.shift(); }
+function edChanged(){ edRebuild(); edSave(); edSyncBar(); }
+function buildEdSlots(){
+  const box = document.getElementById('edSlotList'); box.innerHTML = '';
+  edSlotsData.forEach((d, i)=>{
+    const b = document.createElement('button'); b.className = 'lv';
+    b.setAttribute('aria-label', 'Livello ' + (i + 1));
+    const cvs = document.createElement('canvas'); cvs.width = 240; cvs.height = 150; b.appendChild(cvs);
+    b.insertAdjacentHTML('beforeend', '<span class="n">' + (i + 1) + '</span><span class="nm">' + (d ? 'Il mio livello ' + (i + 1) : '✨ Nuovo · New') + '</span>');
+    b.addEventListener('click', ()=>{ ensureAudio(); sfx.click(); edOpen(i); });
+    box.appendChild(b);
+    const keep = CL; CL = d || edBlank(); try { thumb(cvs, CUSTOM_LI); } catch(e){} CL = keep;
+  });
+}
+function edShowSlots(){ R = null; T = null; if (state!=='attract') startLevel(0, true); CL = null; buildEdSlots(); show('edSlots'); }
+function edOpen(i){
+  edSlot = i; CL = JSON.parse(JSON.stringify(edSlotsData[i] || edBlank())); edUndo = [];
+  if (!edSlotsData[i]) edSave();
+  startLevel(CUSTOM_LI, false); state = 'edit'; camX = -300; camY = 0; wipeT = 1;
+  edSyncBar(); show('ed'); document.getElementById('edThemes').hidden = true;
+}
+function edPlay(){ edSave(); startLevel(CUSTOM_LI, false); go(); }
+function edSyncBar(){
+  if (!CL) return;
+  document.querySelectorAll('#edTools button').forEach(b=>b.classList.toggle('on', b.dataset.k===edTool));
+  const pb = document.querySelector('#edTools button[data-k="pow"]'); if (pb) pb.textContent = ED_POW[edPowI][1];
+  document.getElementById('edTheme').textContent = (ED_TH.find(e=>e[0]===CL.th) || ED_TH[0])[1];
+  document.getElementById('edSpeed').textContent = ED_SP[CL.sp|0][0];
+  document.getElementById('edUndo').disabled = !edUndo.length;
+}
+const edSnap = (v, s)=> Math.round(v/s)*s;
+const edNear = (k, x, y, d)=> CL.objs.findIndex(o=>(k==null || o.k===k) && Math.abs(o.x - x) < d && Math.abs(o.y - y) < (k==='plat' || o.k==='plat' ? 40 : d + 30));
+function edPop(x, y, cols){ burst(x, y, 10, 200, cols || ['#ffd23f', '#fff', '#3ad1ff']); }
+function edPaint(wx, wy){
+  // ground and hole tools: one column at a time, also while dragging
+  const ci = edColAt(wx); if (ci < 0 || ci >= ED_MAXC) return false;
+  while (CL.cols.length <= ci) CL.cols.push(400);
+  const h = edTool==='hole' ? 0 : ED_H.reduce((a, b)=>Math.abs(b - wy) < Math.abs(a - wy) ? b : a);
+  if (CL.cols[ci] === h) return false;
+  CL.cols[ci] = h; sfx.block(); edPop(ED_X0 + ci*ED_CW + ED_CW/2, h || 420, h ? null : ['#2a1d4a', '#7b4fd8']);
+  return true;
+}
+function edPlace(wx, wy){
+  const k = edTool;
+  if (k==='erase'){
+    let bi = -1, bd = 1e9;
+    CL.objs.forEach((o, i)=>{ const oy = o.k==='plat' ? o.y + 10 : ['spike','obst','saw','spring','surp','cp'].includes(o.k) ? (edSurf(CL, o.x, o.y) || o.y) - 30 : o.y;
+      const d = Math.hypot((o.x - wx)*(o.k==='plat' ? 0.5 : 1), oy - wy); if (d < bd){ bd = d; bi = i; } });
+    if (bi < 0 || bd > 80){ sfx.beep(false); return false; }
+    const o = CL.objs[bi]; edPush(); CL.objs.splice(bi, 1); sfx.poof(); edPop(o.x, o.y - 20, ['#fff', '#cfc6ff']); return true;
+  }
+  if (CL.objs.length >= 400){ sfx.beep(false); return false; }
+  let x = edSnap(wx, k==='star' ? 30 : 60), y = wy;
+  if (x < ED_X0 + 40 && k!=='star' && k!=='ring'){ sfx.beep(false); return false; }
+  if (x > ED_X0 + ED_MAXC*ED_CW - 60){ sfx.beep(false); return false; }
+  if (k==='plat') y = clamp(edSnap(wy, 60), 160, 400);
+  else if (k==='star' || k==='ring' || k==='pow') y = clamp(edSnap(wy, 30), k==='ring' ? 90 : 70, 380);
+  else { const g = edSurf(CL, x, wy); if (g == null){ sfx.beep(false); return false; } y = g; }
+  const dup = edNear(k, x, y, k==='star' ? 20 : 40);
+  if (dup >= 0){ edPush(); CL.objs.splice(dup, 1); sfx.poof(); return true; }
+  const o = {k, x, y}; if (k==='pow') o.p = edPowI;
+  edPush(); CL.objs.push(o);
+  if (k==='star') sfx.collect(); else if (k==='spring') sfx.boing(); else if (k==='cp') sfx.check(); else if (k==='pow') sfx.power(); else if (k==='surp') sfx.surprise(); else sfx.block();
+  edPop(x, y - (k==='plat' || k==='star' || k==='ring' || k==='pow' ? 0 : 30));
+  return true;
+}
+function updateEdit(dt){
+  if (edPan) camX += edPan*dt*900;
+  camX = clamp(camX, -480, ED_X0 + edLen(CL)*ED_CW + 700 - VW);
+  mSong = CL && SONG_DATA[CL.th] ? CL.th : 'menu';
+  updateParts(dt);
+}
+function edDrawOverlay(){
+  // light grid of columns, ground heights for the ground tool, start and finish labels
+  const n = edLen(CL), c0 = Math.max(0, edColAt(camX) - 1), c1 = Math.min(n, edColAt(camX + VW) + 1);
+  ctx.save();
+  ctx.fillStyle = 'rgba(122,224,64,.16)'; ctx.fillRect(-480 - camX, 0, ED_X0 + 480, VH);
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2; ctx.setLineDash([6, 10]);
+  for (let i=c0; i<=c1; i++){ const x = ED_X0 + i*ED_CW - camX; ctx.beginPath(); ctx.moveTo(x, 60); ctx.lineTo(x, VH); ctx.stroke(); }
+  ctx.setLineDash([]);
+  if (edTool==='ground'){
+    for (let i=c0; i<c1; i++) for (const h of ED_H){ const x = ED_X0 + i*ED_CW + ED_CW/2 - camX; ctx.fillStyle = edCol(CL, i)===h ? 'rgba(255,210,63,.95)' : 'rgba(255,255,255,.45)'; circle(x, h, edCol(CL, i)===h ? 7 : 4); ctx.fill(); }
+  }
+  ctx.font = '800 34px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 7; ctx.strokeStyle = '#1d1640';
+  const vx = -120 - camX; if (vx > -200 && vx < VW + 200){ ctx.strokeText('🏃 VIA!', vx, 150); ctx.fillStyle = '#7ae040'; ctx.fillText('🏃 VIA!', vx, 150); }
+  const fx = ED_X0 + n*ED_CW + 300 - camX; if (fx > -200 && fx < VW + 200){ ctx.strokeText('🏁', fx, 150); ctx.fillStyle = '#fff'; ctx.fillText('🏁', fx, 150); }
+  ctx.restore();
+}
+function edWorld(e){ return {x:camX + e.clientX/S, y:(e.clientY - OY)/S}; }
+cv.addEventListener('pointerdown', e=>{
+  if (state!=='edit') return;
+  e.preventDefault(); ensureAudio(); document.getElementById('edThemes').hidden = true;
+  try { cv.setPointerCapture(e.pointerId); } catch(_){}
+  const w = edWorld(e); edPtr = {id:e.pointerId, x0:e.clientX, y0:e.clientY, cam:camX, moved:false, paint:edTool==='ground' || edTool==='hole', pushed:false};
+  if (edPtr.paint){ const snap = JSON.stringify(CL); if (edPaint(w.x, w.y)){ edUndo.push(snap); edPtr.pushed = true; edChanged(); } }
+});
+cv.addEventListener('pointermove', e=>{
+  if (state!=='edit' || !edPtr || e.pointerId !== edPtr.id) return;
+  const w = edWorld(e);
+  if (edPtr.paint){ const snap = JSON.stringify(CL); if (edPaint(w.x, w.y)){ if (!edPtr.pushed){ edUndo.push(snap); edPtr.pushed = true; } edChanged(); } return; }
+  if (Math.abs(e.clientX - edPtr.x0) > 12) edPtr.moved = true;
+  if (edPtr.moved) camX = edPtr.cam - (e.clientX - edPtr.x0)/S;
+});
+const edUp = e=>{
+  if (state!=='edit' || !edPtr || e.pointerId !== edPtr.id) return;
+  const p = edPtr; edPtr = null;
+  if (!p.paint && !p.moved && e.type==='pointerup'){ const w = edWorld(e); if (edPlace(w.x, w.y)) edChanged(); }
+};
+cv.addEventListener('pointerup', edUp); cv.addEventListener('pointercancel', edUp);
+cv.addEventListener('wheel', e=>{ if (state!=='edit') return; e.preventDefault(); camX += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)/S; }, {passive:false});
+addEventListener('keydown', e=>{ if (state!=='edit') return; if (e.code==='ArrowLeft') camX -= 240; if (e.code==='ArrowRight') camX += 240; if ((e.ctrlKey || e.metaKey) && e.code==='KeyZ') document.getElementById('edUndo').click(); });
+(function(){
+  const box = document.getElementById('edTools');
+  for (const [k, em, lab] of ED_TOOLS){
+    const b = document.createElement('button'); b.className = 'edT'; b.dataset.k = k; b.textContent = em; b.setAttribute('aria-label', lab); b.title = lab;
+    b.addEventListener('click', ev=>{ ev.stopPropagation(); ensureAudio(); if (k==='pow' && edTool==='pow') edPowI = (edPowI + 1) % ED_POW.length; edTool = k; sfx.click(); edSyncBar(); });
+    box.appendChild(b);
+  }
+  const th = document.getElementById('edThemes');
+  for (const [k, em] of ED_TH){
+    const b = document.createElement('button'); b.className = 'edT'; b.textContent = em; b.setAttribute('aria-label', k);
+    const sky = THEMES[k].sky; b.style.background = 'linear-gradient(' + sky.join(',') + ')';
+    b.addEventListener('click', ev=>{ ev.stopPropagation(); if (CL.th !== k){ edPush(); CL.th = k; startLevel(CUSTOM_LI, false); state = 'edit'; wipeT = 1; edChanged(); sfx.surprise(); } th.hidden = true; });
+    th.appendChild(b);
+  }
+  const on = (id, fn)=>document.getElementById(id).addEventListener('click', ev=>{ ev.stopPropagation(); ensureAudio(); fn(); });
+  on('edTheme', ()=>{ th.hidden = !th.hidden; sfx.click(); });
+  on('edSpeed', ()=>{ edPush(); CL.sp = ((CL.sp|0) + 1) % ED_SP.length; sfx.zoom(); edChanged(); });
+  on('edUndo', ()=>{ if (!edUndo.length) return; CL = JSON.parse(edUndo.pop()); if (CL.th !== L.themes[0]){ startLevel(CUSTOM_LI, false); state = 'edit'; wipeT = 1; } sfx.poof(); edChanged(); });
+  on('edPlay', edPlay);
+  on('edBack', ()=>{ edSave(); sfx.click(); edShowSlots(); });
+  on('bCreate', ()=>{ sfx.click(); edShowSlots(); });
+  on('edSlotBack', ()=>{ setTitle(); show('home'); });
+  let armed = 0; const tb = document.getElementById('edTrash');
+  on('edTrash', ()=>{
+    if (armed && performance.now() - armed < 3000){ armed = 0; tb.classList.remove('sure'); edPush(); CL.cols = []; CL.objs = []; sfx.boom(); edChanged(); return; }
+    armed = performance.now(); tb.classList.add('sure'); sfx.beep(false); setTimeout(()=>{ if (performance.now() - armed >= 2900){ armed = 0; tb.classList.remove('sure'); } }, 3000);
+  });
+  for (const [id, d] of [['edL', -1], ['edR', 1]]){
+    const b = document.getElementById(id);
+    b.addEventListener('pointerdown', ev=>{ ev.preventDefault(); ev.stopPropagation(); edPan = d; });
+    for (const ty of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ty, ()=>{ edPan = 0; });
+  }
+})();
 
 // ---------- boot ----------
 startLevel(0, true); setTitle(); voiceLoadAll();
