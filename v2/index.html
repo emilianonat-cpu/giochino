@@ -4581,6 +4581,7 @@ function toonBoss(B){
 function drawBossBody(B){
   const I = BOSSES[B.k], c = I.c, c2 = I.c2, k = B.k;
   if (k!=='home' && !I.friend && k!=='luz'){ ctx.save(); try { toonBoss(B); } finally { ctx.restore(); } return; }
+  if (!TZON){ TZON = 1; try { toonify(()=>drawBossBody(B), 150); } finally { TZON = 0; } return; }
   if (k==='city'){
     const fl = Math.sin(t*10)*0.5;
     ctx.fillStyle = shade(c, -25);
@@ -4826,6 +4827,46 @@ function drawHelpers(B){
     ctx.font = '800 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = '#1d1640'; ctx.strokeText(BOSSES[p.k].n, px, py - 60); ctx.fillStyle = '#fff'; ctx.fillText(BOSSES[p.k].n, px, py - 60);
   }
 }
+// ---- character bosses: render offscreen, then ink outline + soft light (same look as the creature bosses) ----
+const TZ = {}; let TZON = 0;
+function toonify(fn, R){
+  const m = ctx.getTransform(), k0 = clamp(Math.hypot(m.a, m.b)*1.05, 0.6, 2.4), n0 = Math.ceil(R*2*k0/32)*32, k = n0/(R*2);
+  if (!TZ[n0]){ const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = a.height = b.width = b.height = n0; TZ[n0] = {c:a, s:b}; }
+  const oc = TZ[n0].c, sc = TZ[n0].s, n = n0;
+  const o = oc.getContext('2d'); o.setTransform(1,0,0,1,0,0); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.filter = 'none'; o.shadowColor = 'rgba(0,0,0,0)'; o.shadowBlur = 0; o.shadowOffsetX = 0; o.shadowOffsetY = 0; o.clearRect(0, 0, n, n); o.setTransform(k, 0, 0, k, R*k, R*k);
+  const save = ctx, si = INKSH; ctx = o; INKSH = null; try { fn(); } finally { ctx = save; INKSH = si; }
+  o.setTransform(1,0,0,1,0,0); o.globalCompositeOperation = 'source-atop';
+  const g = o.createLinearGradient(n*0.3, n*0.25, n*0.7, n*0.8); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(40,10,70,.28)'); o.fillStyle = g; o.fillRect(0, 0, n, n); o.globalCompositeOperation = 'source-over';
+  const s2 = sc.getContext('2d'); s2.setTransform(1,0,0,1,0,0); s2.globalCompositeOperation = 'source-over'; s2.clearRect(0, 0, n, n); s2.drawImage(oc, 0, 0); s2.globalCompositeOperation = 'source-in'; s2.fillStyle = INK; s2.fillRect(0, 0, n, n); s2.globalCompositeOperation = 'source-over';
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0)';
+  ctx.globalAlpha = 0.45; ctx.drawImage(sc, -R + 3, -R + 4, R*2, R*2); ctx.globalAlpha = 1;
+  const d = 2.4; for (let i=0;i<8;i++){ const a = i*Math.PI/4; ctx.drawImage(sc, -R + Math.cos(a)*d, -R + Math.sin(a)*d, R*2, R*2); }
+  ctx.drawImage(oc, -R, -R, R*2, R*2); ctx.restore();
+}
+function nannyBody(B, lunge, sleep, wob){
+  // a kind, busy nanny: bun hair, rosy cheeks, apron with a heart pocket, slippers
+  const skin = '#f5cba7', dress = B.k ? BOSSES.nanny.c : '#ff8fb8', br = Math.sin(t*3)*1.5;
+  ell(0, 3, 34, 6); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+  for (const s of [-1, 1]){ ctx.save(); ctx.translate(s*9, -40); ctx.rotate(s*wob*0.28); rr(-4.5, 0, 9, 38, 4.5); vol(skin, 3); ell(4, 38, 10, 5.5); vol('#7ad1ff', 3); ctx.restore(); }
+  ctx.save(); ctx.translate(0, br*0.3); ctx.beginPath(); ctx.moveTo(-32, -34); ctx.quadraticCurveTo(-30 - wob*3, -80, -18, -102); ctx.lineTo(18, -102); ctx.quadraticCurveTo(30 + wob*3, -80, 32, -34); ctx.quadraticCurveTo(0, -28, -32, -34); vol(dress, 4.5);
+  ctx.beginPath(); ctx.moveTo(-17, -40); ctx.quadraticCurveTo(0, -36, 17, -40); ctx.lineTo(11, -88); ctx.lineTo(-11, -88); ctx.closePath(); ink(3); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-8, -78); ctx.lineTo(-11, -98); ctx.moveTo(8, -78); ctx.lineTo(11, -98); ink(3);
+  ctx.save(); ctx.translate(0, -60); ctx.scale(1 + Math.sin(t*6)*0.08, 1 + Math.sin(t*6)*0.08); ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-11, -3, -6, -11, 0, -5); ctx.bezierCurveTo(6, -11, 11, -3, 0, 6); vol('#ff5ad1', 2.5); ctx.restore();
+  ctx.restore();
+  const reach = lunge ? 1 : B.ph==='tele' ? 0.6 + Math.sin(t*20)*0.2 : 0.15 + Math.sin(t*4)*0.05;
+  for (const [dy, ph] of [[-92, 0], [-84, 0.8]]){ const ex = 10 + 46*reach, ey = dy + 20 - 34*reach + Math.sin(t*6 + ph)*2; ctx.beginPath(); ctx.moveTo(10, dy); ctx.quadraticCurveTo((10 + ex)/2, Math.max(dy, ey) + 6, ex, ey); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 6.5; ctx.strokeStyle = skin; ctx.stroke(); circle(ex, ey, 6.5); vol(skin, 3); }
+  ctx.save(); ctx.translate(0, -118 + br*0.5); ctx.rotate(sleep ? 0 : Math.sin(t*2.5)*0.06);
+  circle(-15, -22, 12); vol('#6b3d2a', 3.5); ctx.beginPath(); ctx.moveTo(-22, -16); ctx.lineTo(-8, -26); ctx.lineWidth = 3; ctx.strokeStyle = '#ff5ad1'; ctx.stroke();
+  circle(0, 0, 21); vol(skin, 4);
+  ctx.beginPath(); ctx.arc(0, -3, 22, Math.PI*1.02, Math.PI*1.98); ctx.quadraticCurveTo(8, -12, -4, -10); ctx.quadraticCurveTo(-16, -10, -21, -2); ctx.closePath(); vol('#6b3d2a', 3.5); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -3, 17, Math.PI*1.2, Math.PI*1.45); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,110,140,.45)'; circle(-10, 7, 4.5); ctx.fill(); circle(17, 6, 4.5); ctx.fill();
+  if (sleep){ ctx.beginPath(); ctx.arc(-4, 0, 4, 0, Math.PI); ctx.moveTo(14, 0); ctx.arc(10, 0, 4, 0, Math.PI); ink(3); }
+  else { const bl = t % 3.4 < 0.12; for (const ex of [-4, 10]){ if (bl){ ctx.beginPath(); ctx.moveTo(ex - 4, 0); ctx.lineTo(ex + 4, 0); ink(2.5); continue; } ell(ex, 0, 4.5, 5.5); ink(2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.fillStyle = INK; circle(ex + 1, 0.5, 3); ctx.fill(); ctx.fillStyle = '#fff'; circle(ex + 2, -1, 1); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(-1, -8); ctx.moveTo(7, -8); ctx.lineTo(14, -9); ink(2.5);
+    ctx.beginPath(); ctx.arc(4 + 5, 4, 2.2, -1.2, 1.2); ink(2);
+    if (lunge || B.ph==='tele'){ ell(4, 12, 4.5, 5); ink(2.5); ctx.fillStyle = '#9a2440'; ctx.fill(); } else { ctx.beginPath(); ctx.arc(4, 8, 6, 0.3, Math.PI - 0.3); ink(2.8); } }
+  ctx.restore();
+}
 function drawNanny(B){
   for (const q of B.toys){
     const x = q.x - camX; if (x < -40 || x > VW + 40) continue;
@@ -4837,19 +4878,7 @@ function drawNanny(B){
   const lunge = B.ph==='lunge', sleep = B.won, wob = Math.sin(t*(lunge ? 22 : 9));
   ctx.save(); ctx.translate(sx, 400);
   if (sleep){ ctx.rotate(-1.4); ctx.translate(30, 0); }
-  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0, 3, 34, 6, 0, 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = '#5b3a29'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-8, -40); ctx.lineTo(-10 - wob*10, 0); ctx.moveTo(8, -40); ctx.lineTo(10 + wob*10, 0); ctx.stroke();
-  ctx.fillStyle = B.k ? BOSSES.nanny.c : '#ff8fb8'; ctx.beginPath(); ctx.moveTo(-30, -36); ctx.lineTo(30, -36); ctx.lineTo(18, -100); ctx.lineTo(-18, -100); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-16, -40); ctx.lineTo(16, -40); ctx.lineTo(10, -88); ctx.lineTo(-10, -88); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#ff5ad1'; circle(0, -60, 4); ctx.fill();
-  const reach = lunge ? 1 : B.ph==='tele' ? 0.6 + Math.sin(t*20)*0.2 : 0.15;
-  ctx.strokeStyle = '#f2c6a0'; ctx.lineWidth = 7;
-  for (const dy of [-92, -84]){ ctx.beginPath(); ctx.moveTo(10, dy); ctx.lineTo(10 + 46*reach, dy + 20 - 34*reach); ctx.stroke(); ctx.fillStyle = '#f2c6a0'; circle(10 + 46*reach, dy + 20 - 34*reach, 6); ctx.fill(); }
-  ctx.fillStyle = '#f2c6a0'; circle(0, -118, 20); ctx.fill();
-  ctx.fillStyle = '#6b3d2a'; ctx.beginPath(); ctx.arc(0, -122, 21, Math.PI, Math.PI*2); ctx.fill(); circle(-14, -140, 11); ctx.fill();
-  if (sleep){ ctx.strokeStyle = '#1d1640'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-6, -118, 4, 0, Math.PI); ctx.moveTo(14, -118); ctx.arc(10, -118, 4, 0, Math.PI); ctx.stroke(); }
-  else { ctx.fillStyle = '#1d1640'; circle(-4, -118, 3.5); ctx.fill(); circle(10, -118, 3.5); ctx.fill(); ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 3; ctx.beginPath(); if (lunge || B.ph==='tele'){ circle(4, -106, 5); ctx.stroke(); } else { ctx.arc(4, -110, 6, 0.3, Math.PI - 0.3); ctx.stroke(); } }
+  nannyBody(B, lunge, sleep, wob);
   ctx.restore();
   if (sleep){ ctx.font = '800 26px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; for (let i=0;i<3;i++) ctx.fillText('z', sx - 40 + i*14 + Math.sin(t*3 + i)*4, 330 - i*18 - (t*20 % 18)); }
   if (B.tele==='grab' && state==='play'){
