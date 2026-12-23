@@ -25,6 +25,18 @@ body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-c
 .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(2.4vh,18px);padding-inline:16px;padding-block:10px;text-align:center;
   background:linear-gradient(180deg,rgba(29,22,64,.6),rgba(29,22,64,.2) 55%,rgba(29,22,64,.5));overflow-y:auto;touch-action:pan-y}
 .dim{background:rgba(29,22,64,.78)}
+.overlay{background-image:radial-gradient(rgba(255,255,255,.07) 3px,transparent 4px),linear-gradient(180deg,rgba(60,40,140,.55),rgba(29,22,64,.25) 55%,rgba(29,22,64,.55));background-size:30px 30px,auto}
+.dim{background-image:radial-gradient(rgba(255,255,255,.07) 3px,transparent 4px);background-size:30px 30px;background-color:rgba(48,30,110,.82)}
+h1,.big{-webkit-text-stroke:3px #2a1d4a;paint-order:stroke fill;text-shadow:0 5px 0 #2a1d4a,0 9px 0 rgba(0,0,0,.2)!important}
+h2{-webkit-text-stroke:2px #2a1d4a;paint-order:stroke fill}
+.pill{border-color:#2a1d4a!important;box-shadow:0 6px 0 #2a1d4a,inset 0 -6px 0 rgba(0,0,0,.16),inset 0 4px 0 rgba(255,255,255,.35)!important;text-shadow:0 2px 0 rgba(42,29,74,.6)}
+.btn{border-color:#2a1d4a!important;box-shadow:0 5px 0 #2a1d4a,inset 0 4px 0 rgba(255,255,255,.3);background-color:#7b4fd8}
+.lv{border:4px solid #2a1d4a!important;border-radius:22px!important;box-shadow:0 6px 0 #2a1d4a!important;background:#fff!important}
+.lv:nth-child(odd){transform:rotate(-1.2deg)} .lv:nth-child(even){transform:rotate(1.2deg)}
+.lv:hover{transform:rotate(0) scale(1.04)} .lv:active{transform:translateY(4px) scale(.98)}
+.lv .nm{background:linear-gradient(transparent,rgba(42,29,74,.85))!important;text-shadow:0 2px 0 #2a1d4a,2px 0 0 #2a1d4a,-2px 0 0 #2a1d4a,0 -1px 0 #2a1d4a}
+.lv .n,.lv .x{border:3px solid #2a1d4a;box-shadow:0 2px 0 #2a1d4a}
+.v2tag{border:3px solid #2a1d4a}
 h1,.big{margin:0;font-weight:800;line-height:1;letter-spacing:.01em;text-wrap:balance;color:var(--sun);text-shadow:0 4px 0 var(--coral),0 8px 0 rgba(0,0,0,.25),0 0 28px rgba(255,46,147,.85),0 0 60px rgba(22,201,230,.55)}
 h1{font-size:clamp(36px,10vmin,90px)}
 .big{font-size:clamp(32px,9vmin,84px)}
@@ -2550,7 +2562,10 @@ function updateMini(dt){
 }
 // ---- minigame drawing ----
 function glowOn(c, b){ ctx.shadowColor = c; ctx.shadowBlur = b; }
-function glowOff(){ ctx.shadowBlur = 0; }
+function glowOff(){ ctx.shadowBlur = 0; if (INKSH) ctx.shadowColor = INKSH; }
+let INKSH = null;
+function inkOn(a){ const k = S*(ctx === pixCtx ? 1 : DPR); INKSH = 'rgba(42,29,74,' + (a || 0.85) + ')'; ctx.shadowColor = INKSH; ctx.shadowBlur = 0; ctx.shadowOffsetX = 2*k; ctx.shadowOffsetY = 3*k; }
+function inkOff(){ INKSH = null; ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
 function drawMagnet(x, y, s){
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = 'butt';
   ctx.lineWidth = 11; ctx.strokeStyle = '#e63946'; ctx.beginPath(); ctx.arc(0, -2, 14, Math.PI, 0); ctx.stroke();
@@ -3964,6 +3979,7 @@ function drawPlatform(p, st){
   if (TOONP[p.th] && !p.bob) toonPlat(p, sx);
   else if (p.th === 'lake' && !p.bob){ PLAT.lake(p, sx); rr(sx - 4, p.y - 2, p.w + 8, 14, 5); ink(3.5); }
   else if (p.th === 'lake'){ PLAT.lake(p, sx); ctx.beginPath(); ctx.moveTo(sx - 6, p.y); ctx.lineTo(sx + p.w + 6, p.y); ctx.lineTo(sx + p.w - 20, p.y + 40); ctx.lineTo(sx + 20, p.y + 40); ctx.closePath(); ink(3.5); }
+  else if (p.th === 'home' || p.th === 'nursery'){ ctx.save(); inkOn(); PLAT[p.th](p, sx); inkOff(); ctx.restore(); if (!p.fin){ ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(sx + 8, p.y - 2, Math.max(0, p.w - 16), 4, 2); ctx.fill(); } }
   else { PLAT[p.th](p, sx); platPolish(p, sx); }
   if (p.gaunt){ const hue = (t*120 + p.x*0.03) % 360; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'hsl(' + hue + ',100%,60%)'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 16; ctx.fillRect(sx, p.y - 2, p.w, 5);
     ctx.globalAlpha = 0.35; for (let cx = sx + 20; cx < sx + p.w - 20; cx += 44){ if (cx < -30 || cx > VW + 30) continue; ctx.beginPath(); ctx.moveTo(cx, p.y + 14); ctx.lineTo(cx + 12, p.y + 24); ctx.lineTo(cx, p.y + 34); ctx.lineWidth = 4; ctx.strokeStyle = ctx.fillStyle; ctx.stroke(); } ctx.restore(); }
@@ -4285,7 +4301,7 @@ function drawWorld(st){
     const jump = f.done ? (f.t < 1.5 ? Math.max(0, Math.sin(f.t*10))*14 : 0) : Math.abs(Math.sin(t*3+f.x))*3;
     ctx.save(); ctx.translate(sx, f.y - jump); ctx.scale(-1, 1); drawCharacter(f, {run:f.baby ? t*4 : 0, air:false, sq:1, wave:true, style:st, baby:f.baby}); ctx.restore();
   }
-  { const tn = st!=='geo' && !L.gd; if (tn){ ctx.save(); ctx.shadowColor = 'rgba(42,29,74,.85)'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 3; } for (const o of L.obst) drawObst(o, st); if (tn) ctx.restore(); }
+  { const tn = st!=='geo' && !L.gd; if (tn){ ctx.save(); inkOn(); } for (const o of L.obst) drawObst(o, st); if (tn){ inkOff(); ctx.restore(); } }
   for (const it of L.items){
     if (it.taken) continue; const sx = it.x - camX; if (sx < -30 || sx > VW+30) continue;
     const iy = it.mag ? it.y : it.y + Math.sin(t*3 + it.x*0.01)*4, isz = it.big ? 1.7 : 1;
@@ -4636,6 +4652,10 @@ function drawNanny(B){
   }
 }
 function drawBoss(){
+  if (L.gd || curStyle()==='geo') return drawBoss0();
+  ctx.save(); inkOn(); try { drawBoss0(); } finally { inkOff(); ctx.restore(); }
+}
+function drawBoss0(){
   const B = L.boss; if (!B || !B.on) return;
   if (B.k==='nanny') return drawNanny(B);
   const I = BOSSES[B.k], sx = B.bx - camX;
@@ -4891,7 +4911,7 @@ function draw(){
   const sh = shake>0 ? (Math.sin(t*61) + Math.sin(t*37.3)*0.6)*shake*0.42 : 0;
   const wT = z=>{ const sx = viewMir*z, sy = viewFlip*z; ctx.setTransform(rs*S*sx, 0, 0, rs*S*sy, rs*S*VW*0.5*(1 - sx), (OY+sh*S)*rs + rs*S*VH*0.55*(1 - sy)); };
   wT(1);
-  BG[thA]();
+  if (thA==='home' || thA==='nursery'){ ctx.save(); inkOn(0.7); BG[thA](); inkOff(); ctx.restore(); } else BG[thA]();
   if (thB){ ctx.globalAlpha = mixA; BG[thB](); ctx.globalAlpha = 1; }
   const bp = beatPulse(), dp = dropPulse(), toon = !!(TOONBG[thA] || thA==='home' || thA==='nursery') && st!=='geo'; if (!toon) drawLasers(bp);
   if (st!=='geo' && st!=='mc' && st!=='lego' && !toon) drawAmbient(thA);
