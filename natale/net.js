@@ -1,6 +1,6 @@
 // Sincronizzazione senza server: ogni telefono parla con più broker MQTT pubblici insieme, i messaggi
 // sono cifrati con una chiave ricavata dal codice stanza. Un telefono fa da arbitro; se sparisce, un altro continua.
-import { act, tick, actives, newState } from './engine.js?v=5';
+import { act, tick, actives, newState } from './engine.js?v=6';
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 const HOST_LOST = 9000, OFF_AFTER = 22000;
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -18,7 +18,7 @@ export class Net {
   proven() { return this.links.filter(l => l.up() && Date.now() - (l.echo || 0) < 12000).length; }
   async start(create) {
     const base = await crypto.subtle.importKey('raw', enc.encode('non-toccare-' + this.code), 'PBKDF2', false, ['deriveBits']);
-    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('natale-2026'), iterations: 60000, hash: 'SHA-256' }, base, 384));
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('natale-2026-6'), iterations: 60000, hash: 'SHA-256' }, base, 384));
     this.key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
     this.topic = 'ntn26/' + [...bits.slice(32)].map(b => b.toString(16).padStart(2, '0')).join('');
     if (create) this.adopt(create, true);
@@ -94,8 +94,8 @@ export class Net {
   }
   ping() { this.send({ k: 'P', p: this.pid, e: this.S?.epoch || 0, r: this.S?.rev || 0, host: this.hosting }); }
   hello() { if (!this.hosting) this.send({ k: 'Q', p: this.pid }); }
-  save() { try { localStorage.setItem('ntn:' + this.code, JSON.stringify({ S: this.S, t: Date.now(), off: this.off, acks: this.acks })); } catch {} }
+  save() { try { localStorage.setItem('ntn6:' + this.code, JSON.stringify({ S: this.S, t: Date.now(), off: this.off, acks: this.acks })); } catch {} }
   // Nessuno risponde, ma questo telefono ricorda la partita: la riprende lui
-  restore() { try { const o = JSON.parse(localStorage.getItem('ntn:' + this.code)); if (o && Date.now() - o.t < 6 * 3600e3 && o.S.players[this.pid]) { this.off = o.off; this.acks = o.acks || []; this.adopt(o.S); return true; } } catch {} return false; }
+  restore() { try { const o = JSON.parse(localStorage.getItem('ntn6:' + this.code)); if (o && Date.now() - o.t < 6 * 3600e3 && o.S.players[this.pid]) { this.off = o.off; this.acks = o.acks || []; this.adopt(o.S); return true; } } catch {} return false; }
 }
 export { newState };

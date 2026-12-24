@@ -2,18 +2,18 @@
 export const CATS = ['soft', 'hard', 'kitchen', 'tech', 'nature', 'mystery'];
 export const COLS = ['red', 'blue', 'yellow', 'green', 'neutral', 'dark'];
 export const HAND = 3;
-// [nome, nome semplice, tipo, bersaglio]. Bersagli: self, all, leader (automatici); player, armed (ha oggetti), shielded, room, table (si scelgono)
+// [nome, nome semplice, tipo, bersaglio, nome inglese, nome semplice inglese]. Bersagli: self, all, leader (automatici); player, armed (ha oggetti), shielded, room, table (si scelgono)
 const M = {
-  soft: { red: ['Rimbalzo', 'Boing!', 'attack', 'leader'], blue: ['Scudo Gel', 'Bolla', 'defense', 'self'], yellow: ['Cuscino Turbo', 'Super carica', 'utility', 'self'], green: ['Abbraccio', 'Abbraccio', 'defense', 'self'], neutral: ['Eco', 'Copione', 'chaos', 'self'], dark: ['Ninna Nanna', 'Fai la nanna', 'attack', 'player'] },
-  hard: { red: ['Botta', 'Bum!', 'attack', 'leader'], blue: ['Ancora', 'Fermo lì!', 'attack', 'player'], yellow: ['Martello', 'Spacca bolla', 'attack', 'shielded'], green: ['Fondamenta', 'Rimonta', 'utility', 'self'], neutral: ['Bilancia', 'Pari pari', 'utility', 'self'], dark: ['Barriera', 'Muro', 'chaos', 'room'] },
-  kitchen: { red: ['Peperoncino', 'Sfida per tutti', 'chaos', 'all'], blue: ['Acqua', 'Splash', 'defense', 'self'], yellow: ['Miele', 'Un regalo in due', 'utility', 'player'], green: ['Brodo', 'Pappa per tutti', 'utility', 'self'], neutral: ['Svuota', 'Butta via', 'attack', 'armed'], dark: ['Veleno', 'Rubagiochi', 'attack', 'armed'] },
-  tech: { red: ['Cortocircuito', 'Al contrario', 'chaos', 'all'], blue: ['Pausa', 'Stop orologio', 'utility', 'all'], yellow: ['Overclock', 'Stelle doppie', 'utility', 'self'], green: ['Ricarica', 'Altra foto', 'utility', 'self'], neutral: ['Reset', 'Mescola tutto', 'attack', 'armed'], dark: ['Blackout', 'Luci spente', 'chaos', 'all'] },
-  nature: { red: ['Spine', 'Riccio', 'defense', 'self'], blue: ['Pioggia', 'Pioggia di stelle', 'utility', 'all'], yellow: ['Sole', 'Super sole', 'utility', 'self'], green: ['Germoglio', 'Cresce cresce', 'utility', 'self'], neutral: ['Camaleonte', 'Trasformati!', 'chaos', 'self'], dark: ['Rovo', 'Piano piano', 'attack', 'player'] },
-  mystery: { red: ['Scommessa', 'Testa o croce', 'chaos', 'self'], blue: ['Bussole', 'Decido io', 'chaos', 'table'], yellow: ['Jackpot', 'Sorpresa!', 'utility', 'self'], green: ['Fortuna', 'Portafortuna', 'defense', 'self'], neutral: ['Specchio Rotto', 'Scambio!', 'attack', 'player'], dark: ['Maledizione', 'Dispetto', 'attack', 'player'] },
+  soft: { red: ['Rimbalzo', 'Boing', 'attack', 'leader', 'Rebound', 'Boing'], blue: ['Scudo Gel', 'Bolla', 'defense', 'self', 'Gel Shield', 'Bubble Shield'], yellow: ['Cuscino Turbo', 'Super carica', 'utility', 'self', 'Turbo Cushion', 'Supercharge'], green: ['Abbraccio', 'Abbraccio furbo', 'defense', 'self', 'Hug', 'Sneaky Hug'], neutral: ['Eco', 'Copione', 'chaos', 'self', 'Echo', 'Copycat'], dark: ['Ninna Nanna', 'A nanna, grazie', 'attack', 'player', 'Lullaby', 'Nighty Night'] },
+  hard: { red: ['Botta', 'Bum', 'attack', 'leader', 'Wallop', 'Bonk'], blue: ['Ancora', 'Fermo lì', 'attack', 'player', 'Anchor', 'Hold It'], yellow: ['Martello', 'Spaccabolla', 'attack', 'shielded', 'Hammer', 'Bubble Popper'], green: ['Fondamenta', 'Rimonta', 'utility', 'self', 'Foundations', 'Comeback'], neutral: ['Bilancia', 'Pari e patta', 'utility', 'self', 'Scales', 'Even Steven'], dark: ['Barriera', 'Muro', 'chaos', 'room', 'Barricade', 'Wall'] },
+  kitchen: { red: ['Peperoncino', 'Sfida piccante', 'chaos', 'all', 'Chilli', 'Spicy Dare'], blue: ['Acqua', 'Lavata di faccia', 'defense', 'self', 'Water', 'Clean Slate'], yellow: ['Miele', 'Soci in affari', 'utility', 'player', 'Honey', 'Partners in Crime'], green: ['Brodo', 'Brodo per tutti', 'utility', 'self', 'Broth', 'Soup for Everyone'], neutral: ['Svuota', 'Nel cestino', 'attack', 'armed', 'Clear-Out', 'Bin It'], dark: ['Veleno', 'Mani lunghe', 'attack', 'armed', 'Poison', 'Sticky Fingers'] },
+  tech: { red: ['Cortocircuito', 'Al contrario', 'chaos', 'all', 'Short Circuit', 'Backwards'], blue: ['Pausa', 'Ferma l\'orologio', 'utility', 'all', 'Pause', 'Stop the Clock'], yellow: ['Overclock', 'Stelle doppie', 'utility', 'self', 'Overclock', 'Double Stars'], green: ['Ricarica', 'Altra foto', 'utility', 'self', 'Recharge', 'Extra Photo'], neutral: ['Reset', 'Mescola tutto', 'attack', 'armed', 'Reset', 'Scrambler'], dark: ['Blackout', 'Luci spente', 'chaos', 'all', 'Blackout', 'Lights Out'] },
+  nature: { red: ['Spine', 'Riccio', 'defense', 'self', 'Thorns', 'Hedgehog'], blue: ['Pioggia', 'Pioggia di stelle', 'utility', 'all', 'Rain', 'Star Shower'], yellow: ['Sole', 'Super sole', 'utility', 'self', 'Sun', 'Super Sun'], green: ['Germoglio', 'Paghetta', 'utility', 'self', 'Sprout', 'Pocket Money'], neutral: ['Camaleonte', 'Trasformista', 'chaos', 'self', 'Chameleon', 'Shapeshifter'], dark: ['Rovo', 'Sgambetto', 'attack', 'player', 'Bramble', 'Trip-Up'] },
+  mystery: { red: ['Scommessa', 'Testa o croce', 'chaos', 'self', 'Wager', 'Heads or Tails'], blue: ['Bussole', 'Decido io', 'chaos', 'table', 'Compass', 'My Call'], yellow: ['Jackpot', 'Pacco a sorpresa', 'utility', 'self', 'Jackpot', 'Lucky Dip'], green: ['Fortuna', 'Portafortuna', 'defense', 'self', 'Luck', 'Lucky Charm'], neutral: ['Specchio Rotto', 'Facciamo cambio', 'attack', 'player', 'Broken Mirror', 'Swapsies'], dark: ['Maledizione', 'Dispetto', 'attack', 'player', 'Curse', 'Dirty Trick'] },
 };
 export function resolvePower(category, colorBucket) {
   const r = M[category]?.[colorBucket]; if (!r) return null;
-  return { powerId: category + '_' + colorBucket, powerName: r[0], kidName: r[1], powerType: r[2], targetRule: r[3], uses: 1 };
+  return { powerId: category + '_' + colorBucket, powerName: r[0], kidName: r[1], powerType: r[2], targetRule: r[3], uses: 1, powerNameEn: r[4], kidNameEn: r[5] };
 }
 const powOf = i => resolvePower(i.c, i.k);
 const here = S => Object.values(S.players).filter(p => !p.gone);
@@ -71,15 +71,15 @@ export function playItem(S, p, a) {
 export function applyItems(S, { rnd, guard, acts, shuf }) {
   const ORD = { defense: 0, attack: 1, chaos: 2, utility: 3 }, ps = here(S);
   const plays = shuf(ps.filter(p => S.moves[p.id]?.item)).map(p => ({ p, m: S.moves[p.id].item })).map(z => ({ ...z, pow: resolvePower(...z.m.pw.split('_')) })).sort((a, b) => ORD[a.pow.powerType] - ORD[b.pow.powerType]);
-  const say = (p, pow, h, i = '🎁') => acts.push({ p: p.id, v: 'item', q: 'ha usato ' + pow.powerName, h, i, key: 'item' + pow.powerId + p.id });
+  const say = (p, pow, h, i = '🎁') => acts.push({ p: p.id, v: 'item', q: { it: 'ha usato ' + pow.powerName, en: 'used ' + pow.powerNameEn }, h, i, key: 'item' + pow.powerId + p.id });
   const take = t => t.items.splice(Math.floor(rnd() * t.items.length), 1)[0];
   for (const { p, m, pow } of plays) {
-    const N = pow.powerName; let t = m.to && S.players[m.to];
+    const N = pow.powerName, E = pow.powerNameEn; let t = m.to && S.players[m.to];
     if (pow.targetRule === 'leader') { const o = ps.filter(q => q !== p), top = Math.max(...o.map(q => q.stars)); t = shuf(o.filter(q => q.stars === top))[0]; }
     if (pow.powerType === 'attack') {
-      if (!t || t.gone || (pow.targetRule === 'armed' && !bag(t).length) || (pow.targetRule === 'shielded' && !fx(t).shield)) { say(p, pow, N + ': troppo tardi, colpo a vuoto', '💨'); continue; }
-      if (fx(t).thorns) { delete t.fx.thorns; pts(p, -1); say(p, pow, 'Ahi! ' + t.name + ' aveva le Spine', '🦔'); }
-      if (fx(t).shield) { delete t.fx.shield; say(p, pow, (pow.powerId === 'hard_yellow' ? N + ' rompe lo scudo: ' : 'Lo scudo ferma ' + N + ': ') + t.name, '🫧'); continue; }
+      if (!t || t.gone || (pow.targetRule === 'armed' && !bag(t).length) || (pow.targetRule === 'shielded' && !fx(t).shield)) { say(p, pow, { it: N + ': arriva tardi e colpisce l\'aria', en: E + ': too late, hits thin air' }, '💨'); continue; }
+      if (fx(t).thorns) { delete t.fx.thorns; pts(p, -1); say(p, pow, { it: 'Ahi: ' + t.name + ' aveva le Spine', en: 'Ouch: ' + t.name + ' had Thorns' }, '🦔'); }
+      if (fx(t).shield) { delete t.fx.shield; say(p, pow, pow.powerId === 'hard_yellow' ? { it: N + ' rompe lo scudo: ' + t.name, en: E + ' smashes the shield: ' + t.name } : { it: 'Lo scudo ferma ' + N + ': ' + t.name, en: 'Shield stops ' + E + ': ' + t.name }, '🫧'); continue; }
     }
     const f = fx(p);
     ({
@@ -97,7 +97,7 @@ export function applyItems(S, { rnd, guard, acts, shuf }) {
       mystery_red: () => pts(p, rnd() < .5 ? 3 : -2), mystery_blue: () => force(S, m.tb), mystery_yellow: () => pts(p, 1 + Math.floor(rnd() * 4)),
       mystery_green: () => { f.luck = 1; }, mystery_neutral: () => { [p.items, t.items] = [bag(t), bag(p)]; }, mystery_dark: () => pts(t, -m.n),
     })[pow.powerId]();
-    say(p, pow, N + (t && t !== p ? ' su ' + t.name : ''));
+    const on = t && t !== p; say(p, pow, { it: N + (on ? ' su ' + t.name : ''), en: E + (on ? ' on ' + t.name : '') });
   }
   if (plays.length) S.lastPow = plays.at(-1).pow.powerId;
 }
@@ -108,8 +108,8 @@ export function roundItems(S, extraCard) {
   for (const p of here(S)) {
     const f = fx(p); p.shots = Math.max(p.shots ?? 0, 1); delete f.x2; if (f.stop < S.round) delete f.stop;
     if (f.grow) { pts(p, 1); if (!--f.grow) delete f.grow; }
-    if (f.plus) { delete f.plus; if (p.role === 'adulto') p.paz = Math.min(6, p.paz + 2); else extraCard(p); }
-    if (f.slow) { delete f.slow; if (p.role === 'adulto') p.paz = Math.max(0, p.paz - 1); else if (p.cards.length > 1) p.cards.splice(p.cards.findIndex(c => c !== S.mission.power), 1); }
+    if (f.plus) { delete f.plus; extraCard(p); }
+    if (f.slow) { delete f.slow; if (p.cards.length > 2) p.cards.splice(1, 1); }
   }
 }
 export function resetItems(p) { Object.assign(p, { items: [], fx: {}, seen: [], shots: 1 }); }
