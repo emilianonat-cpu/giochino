@@ -1,7 +1,8 @@
-import { Net, newState, newCode, uid } from './net.js';
-import { waiting, phaseKey, actives, present, visible, usable, roomOf, placeTitle, secretText } from './engine.js';
-import { ROOMS, PLACES, TRAITS, STATES, POWERS, FIXES, EFFECTS, PROMPTS, DISASTERS, LURES } from './content.js';
-import { T, nm, cap } from './grammar.js';
+import { Net, newState, newCode, uid } from './net.js?v=2';
+import { waiting, phaseKey, actives, present, visible, usable, roomOf, placeTitle, secretText } from './engine.js?v=2';
+import { ROOMS, PLACES, TRAITS, STATES, POWERS, FIXES, EFFECTS, PROMPTS, DISASTERS, LURES } from './content.js?v=2';
+import { T, nm, cap } from './grammar.js?v=2';
+import { itemsUI } from './camera.js?v=2';
 
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -70,6 +71,7 @@ function vLobby(S, p) {
   <h3>Dove siamo? Votate.</h3><div class="chips">${Object.entries(PLACES).map(([id, o]) => `<button class="chip" data-a="place" data-v="${id}" aria-pressed="${p && S.votes[p.id] === id}">${o.e} ${o.t}${v[id] ? ' · ' + v[id] : ''}</button>`).join('')}</div>
   <form class="row" data-f="place"><input type="text" id="place" aria-label="Nome inventato del posto" maxlength="30" autocomplete="off" placeholder="Oppure date voi un nome alla casa"><button class="btn alt" style="width:auto">Ok</button></form>${S.placeName ? `<p class="c">Stasera siamo a: <b>${esc(S.placeName)}</b></p>` : ''}
   ${boss ? `<div class="row wrap"><span>Durata</span>${[[3, 'Antipasto, 10 min'], [5, 'Cena, 20 min'], [7, 'Cenone, 30 min']].map(([n, t]) => `<button class="chip" data-a="rounds" data-v="${n}" aria-pressed="${S.rounds === n}">${t}</button>`).join('')}</div>
+  ${boss ? `<button class="chip" data-a="oggetti" aria-pressed="${!S.noItems}">📷 Oggetti con poteri: ${S.noItems ? 'no' : 'sì'}</button>` : ''}
   ${ps.length < 2 ? '<p class="wait">Serve almeno un\'altra persona. Meglio se siete da 3 in su.</p>' : (!k || k === ps.length) ? `<p class="wait">Funziona meglio con almeno un ${k ? 'adulto' : 'bambino'}. Qualcuno si sacrifica?</p>` : ''}${btn('start', 'Siamo tutti. Via!', 'red', ps.length < 2 ? 'disabled' : '')}` : `<p class="wait">Quando ci siete tutti, ${esc(S.players[S.owner]?.name || 'chi ha aperto la casa')} fa partire la serata.</p>`}`;
 }
 
@@ -84,7 +86,7 @@ function house(S) {
 }
 function top(S) {
   const P = S.phase;
-  return `<header class="top"><div class="meters"><div>❤️ Meraviglia<span class="met wow"><i style="width:${S.wow}%"></i></span></div><div>🧾 Decoro<span class="met dec"><i style="width:${S.dec}%"></i></span></div></div><button class="menu" data-a="menu" aria-label="Menu">☰</button><div class="time" aria-hidden="true">${P.end ? '<i id="tbar"></i>' : ''}</div></header>${net.online() ? '' : '<p class="net">Linea caduta. Riprovo da solo, non toccare niente.</p>'}`;
+  return `<header class="top"><div class="meters"${S.dark === S.round ? ' hidden' : ''}><div>❤️ Meraviglia<span class="met wow"><i style="width:${S.wow}%"></i></span></div><div>🧾 Decoro<span class="met dec"><i style="width:${S.dec}%"></i></span></div></div><button class="menu" data-a="menu" aria-label="Menu">☰</button><div class="time" aria-hidden="true">${P.end ? '<i id="tbar"></i>' : ''}</div></header>${net.online() ? '' : '<p class="net">Linea caduta. Riprovo da solo, non toccare niente.</p>'}`;
 }
 const waitTxt = S => { const w = waiting(S); return w?.length ? `Manca${w.length > 1 ? 'no' : ''}: ${w.slice(0, 4).map(p => esc(p.name)).join(', ')}${w.length > 4 ? '…' : ''}` : ''; };
 const foot = (S, t = 'Fatto') => `<div class="grow"></div>${S.ready?.[pid] ? `<p class="wait">${waitTxt(S) || 'Si parte…'}</p>` : btn('ready', t)}${skip(S)}`;
@@ -190,9 +192,12 @@ function vSheet(S, p) {
   ${btn('sound', sound ? '🔊 Suoni accesi' : '🔇 Suoni spenti', 'alt')}<button class="lnk" data-a="leave">Esci dalla partita</button></div>`;
 }
 
+/* ---------- oggetti da foto ---------- */
+const bag = itemsUI({ root: document.body, state: () => net?.S, me: () => (tv ? '' : pid), send: a => net?.do(a), room: r => cap(roomOf(net.S, r).n) });
 /* ---------- ciclo di disegno ---------- */
 let lastKey = '';
-function render() {
+function render() { draw(); try { bag.render(); } catch (e) { console.error(e); } }
+function draw() {
   if (!net) { document.body.className = me.role && L.scr === 'join' ? me.role : ''; paint(app, L.scr === 'join' ? vJoin() : vHome()); return; }
   const S = net.S, p = S?.players[pid];
   if (!S || (!p && !tv)) { document.body.className = ''; paint(app, `<h2>Busso alla porta…</h2><p class="wait">${!net.online() ? 'Cerco la linea.' : S ? 'Mi siedo a tavola.' : 'Aspetto che qualcuno apra.'}</p>${Date.now() - net.born > 12000 ? `<div class="card adu">${net.online() ? 'Nessuno risponde. Controlla il codice, e che un telefono già in partita abbia lo schermo acceso.' : 'Non riesco a collegarmi. Prova con i dati mobili al posto del Wi-Fi.'}</div><button class="lnk" data-a="leave">Torna all'inizio</button>` : ''}`); return; }
@@ -232,7 +237,7 @@ const ACT = {
   tv() { L.tv = 1; connect(L.code); }, menu() { L.sheet = !L.sheet; },
   async share() { const u = link(); try { if (navigator.share) await navigator.share({ title: 'NON TOCCARE NIENTE!', text: 'Entra in casa. Non toccare niente.', url: u }); else { await navigator.clipboard.writeText(u); toast('Link copiato'); } } catch {} },
   async sharenews() { const P = net.S.phase, t = `IL CORRIERE DEL PANETTONE\n${P.fin[1]}. ${P.fin[2]}\n\n` + P.story.map(l => `${l.i} ${l.h}\nI bambini: ${l.k}\nGli adulti: ${l.a}`).join('\n\n'); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast('Giornale copiato'); } } catch {} },
-  flip() { net.do({ t: 'role', role: me.role = kid(net.S.players[pid]) ? 'adulto' : 'bambino' }); }, place(v) { if (!tv) net.do({ t: 'place', v }); }, rounds(v) { net.do({ t: 'rounds', v: +v }); }, start() { net.do({ t: 'start' }); },
+  flip() { net.do({ t: 'role', role: me.role = kid(net.S.players[pid]) ? 'adulto' : 'bambino' }); }, place(v) { if (!tv) net.do({ t: 'place', v }); }, rounds(v) { net.do({ t: 'rounds', v: +v }); }, start() { net.do({ t: 'start' }); }, oggetti() { net.do({ t: 'oggetti', v: !!net.S.noItems }); },
   iem(v) { L.inv.emoji = v; }, itr(v) { L.inv.trait = v; }, ifx(v) { L.inv.fx = v; },
   dice(v) { const a = v === 'idis' ? DISASTERS : PROMPTS[net.S.inv[pid].slot].ex; let x; do x = rand(a); while (x === $('#' + v).value); $('#' + v).value = x; },
   ready() { net.do({ t: 'ready', ph: phaseKey(net.S) }); }, next() { net.do({ t: 'next', ph: phaseKey(net.S) }); },

@@ -1,6 +1,7 @@
-import { parseName, T, nm, clean } from './grammar.js';
-import { ROOMS, PLACES, TRAITS, POWERS, FIXES, EFFECTS, PROMPTS, DISASTERS, EVENTS, MISSION_ST, TABLE, PENANCE, EXCUSES } from './content.js';
-import { RULES, odd } from './rules.js';
+import { parseName, T, nm, clean } from './grammar.js?v=2';
+import { ROOMS, PLACES, TRAITS, POWERS, FIXES, EFFECTS, PROMPTS, DISASTERS, EVENTS, MISSION_ST, TABLE, PENANCE, EXCUSES } from './content.js?v=2';
+import { RULES, odd } from './rules.js?v=2';
+import { addItem, playItem, applyItems, roundItems, resetItems, pts } from './items.js?v=2';
 
 export const VERSION = 1;
 const DUR = { inventa: 120, evento: 40, mosse: 75, montaggio: 14, passo: 30, bilancio: 16, processo: 75, versioni: 90, bottone_pre: 16, bottone: 22, esito: 20 };
@@ -116,6 +117,7 @@ function nextRound(S, now) {
   S.mission = { q, k, a, rel, power, icon: q.t === 'st' ? POWERS[q.s].e : '💨' };
   const ev = fresh(S, 'ev', EVENTS), r = roomOf(S, x.room);
   dealCards(S);
+  roundItems(S, p => { const c = shuf(S, Object.keys(POWERS)).find(c => !p.cards.includes(c)); if (c) p.cards.push(c); });
   const pool2 = shuf(S, actives(S)), kid = pool2.find(p => p.role === 'bambino'), ad = pool2.find(p => p.role === 'adulto');
   setPhase(S, now, 'evento', { e: ev[0], k: T(ev[1], { r }), a: T(ev[2], { r }), back, readers: [kid?.id, ad?.id].filter(Boolean) });
 }
@@ -136,6 +138,7 @@ function resolve(S, now) {
   const heat = (id, h) => hot.set(id, h);
   const ps = present(S), sc = Math.min(1, 4 / Math.max(1, ps.length)); // in tanti, ogni mossa pesa meno
   const D = (m, o) => meters(S, m, o), d1 = (m, o) => D(m * sc, o * sc);
+  applyItems(S, { rnd: () => rnd(S), guard, acts, shuf: a => shuf(S, a) });
   D(-19, 6); // la meraviglia svanisce, l'ordine un po' ritorna
   // 1. Carte caos: hanno sempre un momento tutto loro
   for (const p of shuf(S, ps.filter(p => S.moves[p.id]?.chaos))) {
@@ -197,8 +200,9 @@ function resolve(S, now) {
   }
   // 5. Missioni
   const done = test(S, S.mission.q), kidsWin = done, adWin = S.mission.rel === 'contro' ? !done : done;
-  ps.forEach(p => { if (p.role === 'bambino' ? kidsWin : adWin) { p.stars += 2; p.stat.missioni = (p.stat.missioni || 0) + 1; } });
+  ps.forEach(p => { if (p.role === 'bambino' ? kidsWin : adWin) { pts(p, 2); p.stat.missioni = (p.stat.missioni || 0) + 1; } });
   D(kidsWin ? 5 : 0, adWin ? 5 : 0);
+  if (S.flip) { const w = S.wow - before.wow, o = S.dec - before.dec; S.wow = clamp(before.wow + o, 0, 100); S.dec = clamp(before.dec + w, 0, 100); S.flip = false; }
   let crash = null; if (S.dec <= 9) { S.dec = 30; ps.forEach(p => { if (p.role === 'adulto') p.paz = 6; }); crash = 1; S.crash = (S.crash || 0) + 1; }
   // Lettori ad alta voce: a ogni passo un bambino e un adulto raccontano la stessa cosa a modo loro
   const kids = shuf(S, actives(S).filter(p => p.role === 'bambino')), ads = shuf(S, actives(S).filter(p => p.role === 'adulto'));
@@ -312,6 +316,9 @@ export function act(S, a, now) {
     case 'invent': if (P.n === 'inventa' && S.inv[p.id]) { S.inv[p.id] = { slot: S.inv[p.id].slot, done: true, name: str(a.name, 34), trait: a.trait, emoji: a.emoji, dis: str(a.dis, 34), fx: a.fx }; } break;
     case 'move': if (P.n === 'mosse' && !S.moves[p.id]?.v) { const m = { v: a.v, e: a.e, r: a.r, p2: a.p2 }; if (validMove(S, p, m)) S.moves[p.id] = { ...S.moves[p.id], ...m, ms: now - P.at }; } break;
     case 'chaos': if (P.n === 'mosse' && !p.chaos.used && ROOMS.includes(a.r) && !S.moves[p.id]?.chaos) S.moves[p.id] = { ...S.moves[p.id], chaos: a.r }; break;
+    case 'photo': addItem(S, p, a); break;
+    case 'item': playItem(S, p, a); break;
+    case 'oggetti': if (boss && P.n === 'lobby') S.noItems = !a.v; break;
     case 'ready': if (a.ph === P.n + (P.i ?? '') + S.round) S.ready[p.id] = 1; break;
     case 'vote': if ((P.n === 'processo' && S.players[a.v] && a.v !== p.id) || (P.n === 'versioni' && ['A', 'B'].includes(a.v) && (![P.A, P.B].includes(p.id) || actives(S).length < 3))) S.ballots[p.id] = a.v; break;
     case 'touch': if (P.n === 'bottone') S.touch[p.id] = 1; break;
@@ -319,7 +326,7 @@ export function act(S, a, now) {
     case 'pause': if (P.end && !S.pause) S.pause = { by: p.name, left: P.end - now, at: now }; break;
     case 'resume': if (S.pause) { const dt = now - S.pause.at; P.at += dt; P.end = now + S.pause.left; S.pause = null; } break;
     case 'next': if (boss && P.n !== 'lobby' && P.n !== 'finale' && !S.pause && a.ph === P.n + (P.i ?? '') + S.round) advance(S, now); break;
-    case 'again': if (boss && P.n === 'finale') { const keep = { players: S.players, code: S.code, seed: S.seed, rev: S.rev, epoch: S.epoch, host: S.host, owner: S.owner, used: S.used, game: S.game, rounds: S.rounds, place: S.place, votes: S.votes, placeName: S.placeName, eid: S.eid }; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, newState(keep.seed, keep.code), keep); Object.keys(S.used).forEach(k => { if (k[0] === 'r') delete S.used[k]; }); for (const q of Object.values(S.players)) { Object.assign(q, { stars: 0, sus: 0, paz: 3, stat: {}, cards: [], secret: null, won: false }); if (q.gone) delete S.players[q.id]; } S.dirty = true; } break;
+    case 'again': if (boss && P.n === 'finale') { const keep = { players: S.players, code: S.code, seed: S.seed, rev: S.rev, epoch: S.epoch, host: S.host, owner: S.owner, used: S.used, game: S.game, rounds: S.rounds, place: S.place, votes: S.votes, placeName: S.placeName, eid: S.eid, noItems: S.noItems }; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, newState(keep.seed, keep.code), keep); Object.keys(S.used).forEach(k => { if (k[0] === 'r') delete S.used[k]; }); for (const q of Object.values(S.players)) { Object.assign(q, { stars: 0, sus: 0, paz: 3, stat: {}, cards: [], secret: null, won: false }); resetItems(q); if (q.gone) delete S.players[q.id]; } S.dirty = true; } break;
   }
 }
 function advance(S, now) {
