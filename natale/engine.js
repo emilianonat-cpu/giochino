@@ -1,15 +1,15 @@
-import { parseName, T, nm, clean } from './grammar.js?v=2';
-import { ROOMS, PLACES, TRAITS, POWERS, FIXES, EFFECTS, PROMPTS, DISASTERS, EVENTS, MISSION_ST, TABLE, PENANCE, EXCUSES } from './content.js?v=2';
-import { RULES, odd } from './rules.js?v=2';
-import { addItem, playItem, applyItems, roundItems, resetItems, pts } from './items.js?v=2';
+import { parseName, T, nm, cap, clean } from './grammar.js?v=3';
+import { ROOMS, PLACES, TRAITS, POWERS, FIXES, EFFECTS, PROMPTS, DISASTERS, EVENTS, MISSION_ST, TABLE, PENANCE, EXCUSES, MAGIC, MAGIC_EM, MAGIC_EX } from './content.js?v=3';
+import { RULES, odd } from './rules.js?v=3';
+import { addItem, playItem, applyItems, roundItems, resetItems, pts } from './items.js?v=3';
 
 export const VERSION = 1;
-const DUR = { inventa: 120, evento: 40, mosse: 75, montaggio: 14, passo: 30, bilancio: 16, processo: 75, versioni: 90, bottone_pre: 16, bottone: 22, esito: 20 };
+const DUR = { inventa: 100, evento: 32, mosse: 55, montaggio: 12, passo: 20, bilancio: 14, processo: 50, versioni: 60, bottone_pre: 11, bottone: 18, esito: 13 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ROLES = ['bambino', 'adulto'];
 
 export function newState(seed, code) {
-  return { v: VERSION, code, seed: seed >>> 0, rev: 0, epoch: 1, players: {}, phase: { n: 'lobby' }, place: 'casa', placeName: '', votes: {}, rounds: 5, round: 0, ents: [], inv: {}, wow: 50, dec: 70, used: {}, log: [], feed: [], deck: [], eid: 0, game: 0 };
+  return { v: VERSION, code, seed: seed >>> 0, rev: 0, epoch: 1, players: {}, phase: { n: 'lobby' }, place: 'casa', placeName: '', votes: {}, rounds: 4, round: 0, pow: {}, custom: null, ents: [], inv: {}, wow: 50, dec: 70, used: {}, late: [], log: [], feed: [], deck: [], eid: 0, game: 0 };
 }
 /* --- caso riproducibile: lo stato contiene il seme, quindi un altro telefono può continuare la partita --- */
 export function rnd(S) { S.seed = (S.seed + 0x6D2B79F5) >>> 0; let t = S.seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -21,11 +21,16 @@ function fresh(S, key, arr) { const u = S.used[key] ||= []; let free = arr.map((
 
 export const actives = S => Object.values(S.players).filter(p => !p.gone && !p.off);
 export const present = S => Object.values(S.players).filter(p => !p.gone);
-export const roomOf = (S, r) => ({ ...PLACES[S.place].r[r], in: PLACES[S.place].r[r].in });
+export const roomOf = (S, r) => (S.place === 'mio' && S.custom?.r[r]) || (PLACES[S.place] || PLACES.casa).r[r];
+// Poteri di serie più quelli inventati a tavola
+export const powerOf = (S, v) => POWERS[v] || S.pow?.[v] || null;
+const allPowers = S => [...Object.keys(POWERS), ...Object.keys(S.pow || {}), ...Object.keys(S.pow || {})]; // gli inventati escono il doppio
+const low = s => s[0].toLowerCase() + s.slice(1);
+const uniq = a => [...new Set(a)];
 export const visible = S => S.ents.filter(e => !e.hid);
 export const usable = S => visible(S).filter(e => !e.st.rotto && !e.st.mangiato);
 const ent = (S, id) => S.ents.find(e => e.id === id);
-export const placeTitle = S => S.placeName || PLACES[S.place].t;
+export const placeTitle = S => S.placeName || (S.place === 'mio' && S.custom?.t) || (PLACES[S.place] || PLACES.casa).t;
 
 function setPhase(S, now, n, extra = {}, dur = DUR[n]) { S.phase = { n, at: now, end: dur ? now + dur * 1000 : 0, ...extra }; S.ready = {}; }
 
@@ -46,15 +51,17 @@ function addEnt(S, kind, raw, trait, emoji, by, room) {
   S.ents.push(e); return e;
 }
 function beginGame(S, now) {
-  const tally = {}; Object.values(S.votes).forEach(v => { if (PLACES[v]) tally[v] = (tally[v] || 0) + 1; });
+  const tally = {}; Object.values(S.votes).forEach(v => { if (PLACES[v] || (v === 'mio' && S.custom)) tally[v] = (tally[v] || 0) + 1; });
   const best = Math.max(0, ...Object.values(tally)); if (best) S.place = pick(S, Object.keys(tally).filter(k => tally[k] === best));
   for (const p of present(S)) {
     const i = S.inv[p.id] || {};
-    const slot = i.slot || 'oggetto';
+    const slot = PROMPTS[i.kind] ? i.kind : i.slot || 'oggetto';
+    if (i.pname && MAGIC[i.pfx]) { const n = parseName(i.pname, 'oggetto'), two = MAGIC[i.pfx2] && i.pfx2 !== i.pfx ? i.pfx2 : null; if (n) S.pow['c' + p.ord] = { e: MAGIC_EM.includes(i.pem) ? i.pem : '🪄', k: nm(n).toUpperCase(), a: cap(nm(n)), fx: [i.pfx, two].filter(Boolean), q: 'ha usato ' + nm(n) + ' su', h: cap(nm(n)) + ' colpisce {x}', by: p.id, mine: 1 }; }
     if (i.name) addEnt(S, slot, i.name, i.trait, i.emoji, p.id);
     const d = parseName(i.dis || '', 'oggetto') || parseName(fresh(S, 'dis', DISASTERS), 'oggetto');
     p.chaos = { ...d, fx: EFFECTS[i.fx] ? i.fx : pick(S, Object.keys(EFFECTS)), used: false };
   }
+  if (Object.keys(S.pow).length < 2) for (let j = 0; j < 2; j++) { const n = fresh(S, 'mag', MAGIC_EX), f = shuf(S, Object.keys(MAGIC)); S.pow['x' + j] = { e: pick(S, MAGIC_EM), k: n.toUpperCase(), a: cap(n), fx: f.slice(0, 2), q: 'ha usato ' + n + ' su', h: cap(n) + ' colpisce {x}', mine: 1 }; }
   // Il mondo minimo: sempre abbastanza cose, e mai troppe da ricordare
   for (const k of ['creatura', 'creatura', 'ospite', 'oggetto', 'oggetto', 'cibo']) {
     const want = ['creatura', 'oggetto'].includes(k) ? 2 : 1;
@@ -77,16 +84,13 @@ function soloSecret(S, p, i, ob, cr) {
 export function secretText(S, s) {
   if (!s) return '';
   const x = s.e && ent(S, s.e);
-  return { salva: () => T('A fine serata {x} dev\'essere tutt{x:o/a} inter{x:o/a}. È un ricordo di famiglia. Non far capire a nessuno che ci tieni.', { x }),
-    elimina: () => T('Odi {x} da anni. Entro fine serata deve rompersi, bruciare o finire in pancia a qualcuno. Mai per colpa tua.', { x }),
-    stanza: () => T('A fine serata {x} deve trovarsi {r}. Hai già scommesso con un parente.', { x, r: roomOf(S, s.r) }),
-    insabbia: () => `Insabbia almeno ${s.n} volte nella serata. L'ordine è un'opinione.`,
-    sospetto: () => T('A fine serata {p} deve avere più sospetti di te. Sorridi molto.', { p: S.players[s.p]?.name }),
-    caos: () => 'Vuoi andare a casa presto: a fine serata il Decoro deve essere sotto 28. Tu, ovviamente, aiuti.' }[s.t]();
+  return { salva: () => T('🛡️ {x} deve arrivare inter{x:o/a} al finale.', { x }), elimina: () => T('🔨 {x} deve rompersi o finire in pancia a qualcuno.', { x }),
+    stanza: () => T('📍 Al finale {x} deve stare {r}.', { x, r: roomOf(S, s.r) }), insabbia: () => `🧹 Insabbia ${s.n} volt${s.n > 1 ? 'e' : 'a'}.`,
+    sospetto: () => `🚨 Al finale ${S.players[s.p]?.name} deve avere più sospetti di te.`, caos: () => '🫠 Decoro sotto 36. Tanto non è casa tua.' }[s.t]();
 }
 export function secretDone(S, p) {
   const s = p.secret, x = s?.e && ent(S, s.e); if (!s) return false;
-  return { salva: () => !x.st.rotto && !x.st.mangiato, elimina: () => !!(x.st.rotto || x.st.mangiato), stanza: () => x.room === s.r, insabbia: () => (p.stat.insabbia || 0) >= s.n, sospetto: () => (S.players[s.p]?.sus || 0) > p.sus, caos: () => S.dec < 28 }[s.t]();
+  return { salva: () => !x.st.rotto && !x.st.mangiato, elimina: () => !!(x.st.rotto || x.st.mangiato), stanza: () => x.room === s.r, insabbia: () => (p.stat.insabbia || 0) >= s.n, sospetto: () => (S.players[s.p]?.sus || 0) > p.sus, caos: () => S.dec < 36 }[s.t]();
 }
 
 /* ---------- turno: evento e missioni ---------- */
@@ -107,24 +111,23 @@ function nextRound(S, now) {
   } else { const r = pick(S, ROOMS.filter(r => r !== x.room)); q = { t: 'room', e: x.id, r }; power = 'sposta'; k = T('{x} ha un appuntamento segreto {r}. LANCIATE{x:LO/LA} lì!', { x, r: roomOf(S, r) }); }
   const relR = rnd(S), others = pool.filter(e => e.id !== x.id).slice(0, 2);
   let rel, a;
-  if (relR < .62 && others.length) { rel = 'contro'; const names = shuf(S, [x, ...others]); a = 'Una fonte anonima, alta circa un metro, riferisce che i bambini vogliono combinare qualcosa a uno di questi: ' + names.map(nm).join(', ') + '. Scoprite quale. E impeditelo.'; S.suspects = names.map(e => e.id); }
+  if (relR < .62 && others.length) { rel = 'contro'; const names = shuf(S, [x, ...others]); a = 'I bimbi puntano a uno di questi. Scopri quale e proteggilo!'; S.suspects = names.map(e => e.id); }
   else {
     rel = 'insieme'; S.suspects = [x.id];
-    const why = { vola: 'Sotto {x} c\'è una macchia che non vogliamo spiegare. Per stasera {x} non deve toccare terra.', gigante: 'Avete detto ai parenti che {x} è «enorme». Era una bugia. Dovete farla diventare vera.', balla: 'Un parente vuole raccontare le sue vacanze. Serve un diversivo: {x} deve dare spettacolo.', libero: '{x} deve sparire dalla vista degli ospiti con le proprie forze. Non fate domande.', gelo: '{x} va conservat{x:o/a} al freddo fino al 6 gennaio. Il frigo è pieno.', amore: '{x} è di cattivo umore e rovina la serata. Qualcuno le trovi un interesse sentimentale.'.replace('le trovi', '{x:gli/le} trovi') };
-    a = q.t === 'room' ? T('{x} non può restare dove sta. L\'unico posto adatto è {r.nome}.', { x, r: roomOf(S, q.r) }) : T(why[q.s], { x });
-    a += ' Trovate una soluzione. Senza ammetterlo davanti ai bambini.';
+    const why = { vola: 'Sotto {x} c\'è una macchia. Deve restare IN ARIA.', gigante: 'Hai detto a tutti che {x} è ENORME. Rendilo vero.', balla: 'Lo zio racconta le vacanze. Serve {x} che BALLA, subito.', libero: '{x} deve SCAPPARE da qui. Non fare domande.', gelo: 'Il frigo è pieno. {x} va CONGELAT{x:O/A} lo stesso.', amore: '{x} ha il muso. Serve un AMORE.', sonno: '{x} parla da due ore. NANNA.', bagnato: '{x} ha una macchia di sugo. ACQUA!' };
+    a = q.t === 'room' ? T('{x} sta malissimo dov\'è. Va portat{x:o/a} {r}.', { x, r: roomOf(S, q.r) }) : T(why[q.s], { x });
   }
-  S.mission = { q, k, a, rel, power, icon: q.t === 'st' ? POWERS[q.s].e : '💨' };
+  S.mission = { q, k, a, rel, power, icon: q.t === 'st' ? POWERS[q.s].e : roomOf(S, q.r).e, x: x.emoji };
   const ev = fresh(S, 'ev', EVENTS), r = roomOf(S, x.room);
   dealCards(S);
-  roundItems(S, p => { const c = shuf(S, Object.keys(POWERS)).find(c => !p.cards.includes(c)); if (c) p.cards.push(c); });
+  roundItems(S, p => { const c = shuf(S, uniq(allPowers(S))).find(c => !p.cards.includes(c)); if (c) p.cards.push(c); });
   const pool2 = shuf(S, actives(S)), kid = pool2.find(p => p.role === 'bambino'), ad = pool2.find(p => p.role === 'adulto');
   setPhase(S, now, 'evento', { e: ev[0], k: T(ev[1], { r }), a: T(ev[2], { r }), back, readers: [kid?.id, ad?.id].filter(Boolean) });
 }
 function dealCards(S) {
-  const all = Object.keys(POWERS), kids = shuf(S, present(S).filter(p => p.role === 'bambino')), n = usable(S).length;
+  const all = allPowers(S), kids = shuf(S, present(S).filter(p => p.role === 'bambino')), n = usable(S).length;
   kids.forEach((p, i) => {
-    const base = shuf(S, all.filter(k => k !== S.mission.power)).slice(0, i === 0 ? 2 : 3); // almeno un bambino può davvero farcela
+    const base = uniq(shuf(S, all.filter(k => k !== S.mission.power))).slice(0, i === 0 ? 2 : 3); // almeno un bambino può davvero farcela
     p.cards = shuf(S, i === 0 ? [S.mission.power, ...base] : base);
   });
   for (const p of present(S).filter(p => p.role === 'adulto')) { p.cards = [!kids.length && rnd(S) < .5 ? S.mission.power : pick(S, all)]; p.paz = clamp(p.paz + 1, 0, 6); }
@@ -141,25 +144,28 @@ function resolve(S, now) {
   applyItems(S, { rnd: () => rnd(S), guard, acts, shuf: a => shuf(S, a) });
   D(-19, 6); // la meraviglia svanisce, l'ordine un po' ritorna
   // 1. Carte caos: hanno sempre un momento tutto loro
-  for (const p of shuf(S, ps.filter(p => S.moves[p.id]?.chaos))) {
-    const r = S.moves[p.id].chaos, ch = p.chaos; if (ch.used) continue; ch.used = true;
+  const late = S.late || []; S.late = [];
+  const queue = [...late.filter(z => ps.some(p => p.id === z.p)), ...shuf(S, ps.filter(p => S.moves[p.id]?.chaos)).map(p => ({ p: p.id, r: S.moves[p.id].chaos }))], cap2 = S.round >= S.rounds ? 4 : 2;
+  S.late = queue.slice(cap2);
+  for (const z of queue.slice(0, cap2)) {
+    const p = S.players[z.p], r = z.r, ch = p.chaos; if (ch.used) continue; ch.used = true;
     const hit = usable(S).filter(e => e.room === r); if (!hit.length) { const e = pick(S, usable(S)); if (e) { e.room = r; hit.push(e); } }
     const h = T('Arriva {x}: ' + EFFECTS[ch.fx][1], { x: ch });
     hit.forEach(e => { e.st[ch.fx] = 1; if (ch.fx === 'fuoco') delete e.st.gelo; heat(e.id, h); });
     d1(8, -8); p.stat.caos = (p.stat.caos || 0) + 1;
     const names = hit.map(nm).slice(0, 3).join(', ') || 'nessuno';
-    full.push({ i: EFFECTS[ch.fx][0], h, big: 1, ents: hit.map(e => e.id), k: T('ATTENZIONE, ARRIVA {x}! {r} ' + { bagnato: 'si nuota', fuoco: 'ci sono scintille ovunque', vola: 'non esiste più il pavimento', balla: 'è scoppiata la discoteca', libero: 'è cominciata la grande fuga', gelo: 'si pattina' }[ch.fx] + '! Coinvolti: ' + names + '!', { x: ch, r: roomOf(S, r) }), a: T('Si segnala {x} {r}. Nessuno ha compilato il modulo di preavviso. Coinvolti: ' + names + '.', { x: ch, r: roomOf(S, r) }) });
-    acts.push({ p: p.id, v: 'caos', q: T('ha scatenato {x}', { x: ch }), h, key: 'caos' + p.id });
+    full.push({ i: EFFECTS[ch.fx][0], an: 'caos', x: EFFECTS[ch.fx][0], y: hit[0]?.emoji, ro: r, h, big: 1, ents: hit.map(e => e.id), k: T('ARRIVA {x}! {r} ' + { bagnato: 'si NUOTA', fuoco: 'è tutto un FUOCO D\'ARTIFICIO', vola: 'non c\'è più il PAVIMENTO', balla: 'è DISCOTECA', libero: 'c\'è la GRANDE FUGA', gelo: 'si PATTINA', gigante: 'sono tutti GIGANTI', sonno: 'russano TUTTI', colla: 'è tutto APPICCICOSO' }[ch.fx] + '!', { x: ch, r: roomOf(S, r) }), a: T(pick(S, ['{x} {r}. Nessuno aveva prenotato.', '{r}: {x}. L\'assicurazione ha riso.', '{x}. {r}. Io vado a prendere il cappotto.']) + ' Vittime: ' + names + '.', { x: ch, r: roomOf(S, r) }) });
+    acts.push({ p: p.id, v: 'caos', q: low(T('ha scatenato {x}', { x: ch })), h, key: 'caos' + p.id });
   }
   // 2. Poteri (bambini, e adulti di nascosto), 3. rimedi
-  const power = shuf(S, ps.filter(p => POWERS[S.moves[p.id]?.v])), fix = shuf(S, ps.filter(p => FIXES[S.moves[p.id]?.v]));
+  const power = shuf(S, ps.filter(p => powerOf(S, S.moves[p.id]?.v))), fix = shuf(S, ps.filter(p => FIXES[S.moves[p.id]?.v]));
   for (const p of power) {
-    const m = S.moves[p.id], x = ent(S, m.e), P = POWERS[m.v]; if (!x) continue;
-    if (m.v === 'sposta') x.room = m.r; else if (m.v === 'amore') { const c = S.ents.filter(e => e.id !== x.id && !e.hid); const same = c.filter(e => e.room === x.room); x.st.amore = pick(S, same.length && rnd(S) < .5 ? same : c).id; } else { x.st[m.v] = 1; if (m.v === 'gelo') delete x.st.fuoco; }
+    const m = S.moves[p.id], x = ent(S, m.e), P = powerOf(S, m.v); if (!x) continue; let twin = null;
+    if (m.v === 'sposta') x.room = m.r; else if (m.v === 'amore') { const c = S.ents.filter(e => e.id !== x.id && !e.hid); const same = c.filter(e => e.room === x.room); x.st.amore = pick(S, same.length && rnd(S) < .5 ? same : c).id; } else if (m.v === 'doppio') { if (S.ents.length < 13) { twin = { ...x, id: 'e' + (++S.eid), art: x.g === 'f' ? 'la ' : 'il ', rest: (x.g === 'f' ? 'gemella ' : 'gemello ') + low(T('{x.di}', { x })), st: { libero: 1 }, by: p.id }; S.ents.push(twin); heat(twin.id, 'La casa è più affollata'); } else x.st.gigante = 1; } else for (const f of P.fx || [m.v]) { if (f === 'amore') x.st.amore = pick(S, S.ents.filter(e => e.id !== x.id && !e.hid)).id; else x.st[f] = 1; if (f === 'gelo') delete x.st.fuoco; if (f === 'fuoco') delete x.st.gelo; }
     x.hid = 0;
-    const h = T(P.h, { x, r: roomOf(S, x.room) }); heat(x.id, h); d1(3, -3);
+    const h = m.v === 'doppio' && !twin ? T('{x} diventa enorme', { x }) : T(P.h, { x, y: twin, r: roomOf(S, x.room) }); heat(x.id, h); d1(3, -3);
     if (p.role === 'adulto') p.stat.sotto = (p.stat.sotto || 0) + 1; else p.stat.poteri = (p.stat.poteri || 0) + 1;
-    acts.push({ p: p.id, v: m.v, q: P.q + ' ' + nm(x) + (m.v === 'sposta' ? ' ' + roomOf(S, m.r).in : ''), h, i: P.e, e: x.id, key: m.v + x.id });
+    acts.push({ p: p.id, v: m.v, q: P.mine ? T(P.q.replace(/ su$/, ' {x.su}'), { x }).replace(/^H/, 'h') : P.q + ' ' + nm(x) + (m.v === 'sposta' ? ' ' + roomOf(S, m.r).in : ''), h, i: P.e, e: x.id, key: m.v + x.id });
   }
   for (const p of fix) {
     const m = S.moves[p.id], F = FIXES[m.v], x = ent(S, m.e); if (!x && m.v !== 'colpa') continue;
@@ -168,13 +174,13 @@ function resolve(S, now) {
     if (m.v === 'accompagna') { x.room = m.r; delete x.st.colla; heat(x.id, T(F.h, { x, r: roomOf(S, x.room) })); d1(0, 2); }
     if (m.v === 'insabbia') { x.hid = 2; hot.delete(x.id); d1(-1, 5); }
     if (m.v === 'occhio') d1(4, -2);
-    if (m.v === 'colpa') { const t = S.players[m.p2]; if (t) { t.sus++; S.clues.push({ t: 'Un biglietto anonimo dice: «È stato ' + t.name + '. Lo sanno tutti.»', f: 1 }); } }
+    if (m.v === 'colpa') { const t = S.players[m.p2]; if (t) { t.sus++; S.clues.push({ t: '✉️ Biglietto anonimo: «Tutta colpa di ' + t.name + '!»', f: 1 }); } }
     p.stat[m.v] = (p.stat[m.v] || 0) + 1;
     acts.push({ p: p.id, v: m.v, q: m.v === 'insabbia' ? 'ha insabbiato ' + nm(x) : '', h: T(F.h, { x, r: x && roomOf(S, x.room) }), i: F.e, e: x?.id, key: m.v + x?.id });
   }
   const idle = ps.filter(p => !S.moves[p.id]); idle.forEach(p => { p.stat.fermo = (p.stat.fermo || 0) + 1; });
   // 4. Catena: ogni conseguenza scalda chi ha coinvolto, e la prossima parte più facilmente da lì
-  const seen = new Set(), want = 3 + (rnd(S) < .45 ? 1 : 0) - Math.min(1, Math.max(0, full.length - 1)); let link = null;
+  const seen = new Set(), want = 2 + (rnd(S) < .55 ? 1 : 0) - Math.min(1, Math.max(0, full.length - 1)); let link = null;
   for (let i = 0; i < want; i++) {
     const c = [], free = usable(S).filter(e => !guard.has(e.id));
     for (const R of RULES) {
@@ -195,7 +201,7 @@ function resolve(S, now) {
     seen.add(key); seen.add('id' + R.id); S.used['r' + R.id] = (S.used['r' + R.id] || 0) + 1;
     R.d(x, y, { all: S.ents, other: z => other(S, z) }); D(R.m * .6, R.o * .52);
     const mv = R.id === 'scivola' || R.id === 'puzza' ? y : x, ctx = { x, y, r, r2: roomOf(S, mv.room) };
-    const h = T(R.h, ctx); full.push({ i: x.emoji + (y ? y.emoji : ''), h, k: T(pick(S, R.k), ctx), a: T(pick(S, R.a), ctx), cause, ents: [x.id, y?.id].filter(Boolean) });
+    const h = T(R.h, ctx); full.push({ i: x.emoji + (y ? y.emoji : ''), an: R.id, x: x.emoji, y: y?.emoji, ro: x.room, h, k: T(pick(S, R.k), ctx), a: T(pick(S, R.a), ctx), cause, ents: [x.id, y?.id].filter(Boolean) });
     heat(x.id, h); if (y) heat(y.id, h); link = [x.id, y?.id].filter(Boolean);
   }
   // 5. Missioni
@@ -209,7 +215,7 @@ function resolve(S, now) {
   full.forEach((s, i) => { s.rd = [kids.length && kids[i % kids.length].id, ads.length && ads[i % ads.length].id].filter(Boolean); S.log.push({ r: S.round, i: s.i, h: s.h, k: s.k, a: s.a, w: (s.big ? 3 : 1) + (s.cause ? 1 : 0) }); });
   S.acts = acts; S.steps = full; S.wow = Math.round(S.wow); S.dec = Math.round(S.dec); S.result = { kidsWin, adWin, rel: S.mission.rel, before, after: { wow: S.wow, dec: S.dec }, crash };
   const mont = shuf(S, acts.filter(a => a.v !== 'caos')).map(a => ({ i: a.i, h: a.h }));
-  if (mont.length) setPhase(S, now, 'montaggio', { list: mont }, 6 + mont.length * 1.6); else startStep(S, now, 0);
+  if (mont.length) setPhase(S, now, 'montaggio', { list: mont }, 4 + Math.min(8, mont.length) * 1); else startStep(S, now, 0);
 }
 function startStep(S, now, i) { if (i >= S.steps.length) return setPhase(S, now, 'bilancio'); setPhase(S, now, 'passo', { i }); }
 
@@ -224,10 +230,10 @@ function startTable(S, now) {
   if (t === 'processo') {
     const a = pick(S, cand), who = S.acts.filter(b => b.key === a.key).map(b => b.p), g = S.players[a.p], clues = [];
     const letters = [...new Set(g.name.toUpperCase().replace(/[^A-ZÀ-Ù]/g, ''))];
-    if (letters.length) clues.push(`Sul luogo del misfatto è stata trovata una lettera: «${pick(S, letters)}». È nel nome del colpevole.`);
+    if (letters.length) clues.push(`🔤 Nel nome c'è una «${pick(S, letters)}»`);
     const ms = Object.values(S.moves).map(m => m.ms).sort((a, b) => a - b), mine = S.moves[a.p]?.ms;
-    if (ms.length > 2 && mine != null) clues.push(mine <= ms[Math.floor((ms.length - 1) / 2)] ? 'Chi è stato ha deciso in fretta. Troppo in fretta.' : 'Chi è stato ci ha pensato a lungo. È premeditazione.');
-    if (S.round > 1) clues.push(g.sus >= 2 ? 'Il colpevole ha dei precedenti.' : 'Il colpevole ha la fedina quasi pulita.');
+    if (ms.length > 2 && mine != null) clues.push(mine <= ms[Math.floor((ms.length - 1) / 2)] ? '⚡ Ha deciso in fretta' : '🐌 Ci ha pensato parecchio');
+    if (S.round > 1) clues.push(g.sus >= 2 ? '🚨 Ha dei precedenti' : '😇 Sembrava una brava persona');
     const cl = shuf(S, clues).slice(0, 2); const fake = S.clues.find(c => c.f); if (fake) cl.push(fake.t);
     return setPhase(S, now, 'processo', { q: 'Chi ' + a.q + '?', who, clues: shuf(S, cl), ex: a.e, alibi: pick(S, EXCUSES) });
   }
@@ -282,13 +288,13 @@ function finale(S, now) {
 const str = (s, n) => clean(s).slice(0, n);
 export function validMove(S, p, m) {
   if (!m) return false; const v = m.v;
-  const isP = POWERS[v] && p.cards?.includes(v), F = FIXES[v];
+  const isP = powerOf(S, v) && p.cards?.includes(v), F = FIXES[v];
   if (!isP && !(F && p.role === 'adulto')) return false;
   if (F && F.c > p.paz) return false;
   if (v === 'colpa') return !!S.players[m.p2] && m.p2 !== p.id;
   const x = ent(S, m.e); if (!x || x.hid) return false;
   if ((v === 'sposta' || v === 'accompagna') && (!ROOMS.includes(m.r) || m.r === x.room)) return false;
-  if (POWERS[v] && (x.st.rotto || x.st.mangiato)) return false;
+  if (powerOf(S, v) && !FIXES[v] && (x.st.rotto || x.st.mangiato)) return false;
   return true;
 }
 export function act(S, a, now) {
@@ -309,16 +315,20 @@ export function act(S, a, now) {
     case 'leave': p.gone = true; break;
     case 'kick': if (boss && S.players[a.who] && a.who !== a.p) S.players[a.who].gone = true; break;
     case 'role': if (P.n === 'lobby' && ROLES.includes(a.role)) p.role = a.role; break;
-    case 'place': if (P.n === 'lobby' && PLACES[a.v]) S.votes[p.id] = a.v; break;
+    case 'place': if (P.n === 'lobby' && (PLACES[a.v] || (a.v === 'mio' && S.custom))) S.votes[p.id] = a.v; break;
     case 'placeName': if (P.n === 'lobby') S.placeName = str(a.v, 30); break;
-    case 'rounds': if (boss && P.n === 'lobby' && [3, 5, 7].includes(a.v)) S.rounds = a.v; break;
+    case 'custom': if (P.n === 'lobby' && Array.isArray(a.r)) {
+      const r = {}; ROOMS.forEach((k, i) => { const n = parseName(a.r[i], 'stanza'), base = PLACES.casa.r[k], em = ['🍳', '🍽️', '🛋️', '🛁', '❄️', '🧥'][i]; r[k] = n ? { n: nm(n), in: n.pl ? 'tra ' + nm(n) : low(T('vicino {x.a}', { x: n })), e: em } : base; });
+      S.custom = { t: str(a.name, 30) || 'Il nostro posto', r }; S.placeName = ''; S.votes[p.id] = 'mio'; } break;
+    case 'rounds': if (boss && P.n === 'lobby' && [3, 4, 5].includes(a.v)) S.rounds = a.v; break;
     case 'start': if (boss && P.n === 'lobby' && actives(S).length >= 2) { S.game++; S.inv = {}; present(S).forEach(q => { q.table = fresh(S, 't' + q.role, TABLE[q.role]); }); assignPrompts(S, present(S)); setPhase(S, now, 'inventa'); } break;
-    case 'invent': if (P.n === 'inventa' && S.inv[p.id]) { S.inv[p.id] = { slot: S.inv[p.id].slot, done: true, name: str(a.name, 34), trait: a.trait, emoji: a.emoji, dis: str(a.dis, 34), fx: a.fx }; } break;
+    case 'invent': if (P.n === 'inventa' && S.inv[p.id]) { S.inv[p.id] = { slot: S.inv[p.id].slot, done: true, name: str(a.name, 34), trait: a.trait, emoji: a.emoji, kind: a.kind, dis: str(a.dis, 34), fx: a.fx, pname: str(a.pname, 26), pem: a.pem, pfx: a.pfx, pfx2: a.pfx2 }; } break;
     case 'move': if (P.n === 'mosse' && !S.moves[p.id]?.v) { const m = { v: a.v, e: a.e, r: a.r, p2: a.p2 }; if (validMove(S, p, m)) S.moves[p.id] = { ...S.moves[p.id], ...m, ms: now - P.at }; } break;
-    case 'chaos': if (P.n === 'mosse' && !p.chaos.used && ROOMS.includes(a.r) && !S.moves[p.id]?.chaos) S.moves[p.id] = { ...S.moves[p.id], chaos: a.r }; break;
+    case 'chaos': if (P.n === 'mosse' && !p.chaos.used && !S.late?.some(z => z.p === p.id) && ROOMS.includes(a.r) && !S.moves[p.id]?.chaos) S.moves[p.id] = { ...S.moves[p.id], chaos: a.r }; break;
     case 'photo': addItem(S, p, a); break;
     case 'item': playItem(S, p, a); break;
     case 'oggetti': if (boss && P.n === 'lobby') S.noItems = !a.v; break;
+    case 'musica': if (a.off !== undefined) { if (boss) S.noMus = !!a.off; } else if (!(now - S.mus?.at < 2500)) { let k = Math.round(+a.k) || 0; if (k > 6) k = -4; if (k < -4) k = 6; S.mus = { k, d: a.d ? 1 : 0, pk: S.mus?.k || 0, pd: S.mus?.d || 0, at: now }; } break;
     case 'ready': if (a.ph === P.n + (P.i ?? '') + S.round) S.ready[p.id] = 1; break;
     case 'vote': if ((P.n === 'processo' && S.players[a.v] && a.v !== p.id) || (P.n === 'versioni' && ['A', 'B'].includes(a.v) && (![P.A, P.B].includes(p.id) || actives(S).length < 3))) S.ballots[p.id] = a.v; break;
     case 'touch': if (P.n === 'bottone') S.touch[p.id] = 1; break;
@@ -326,7 +336,7 @@ export function act(S, a, now) {
     case 'pause': if (P.end && !S.pause) S.pause = { by: p.name, left: P.end - now, at: now }; break;
     case 'resume': if (S.pause) { const dt = now - S.pause.at; P.at += dt; P.end = now + S.pause.left; S.pause = null; } break;
     case 'next': if (boss && P.n !== 'lobby' && P.n !== 'finale' && !S.pause && a.ph === P.n + (P.i ?? '') + S.round) advance(S, now); break;
-    case 'again': if (boss && P.n === 'finale') { const keep = { players: S.players, code: S.code, seed: S.seed, rev: S.rev, epoch: S.epoch, host: S.host, owner: S.owner, used: S.used, game: S.game, rounds: S.rounds, place: S.place, votes: S.votes, placeName: S.placeName, eid: S.eid, noItems: S.noItems }; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, newState(keep.seed, keep.code), keep); Object.keys(S.used).forEach(k => { if (k[0] === 'r') delete S.used[k]; }); for (const q of Object.values(S.players)) { Object.assign(q, { stars: 0, sus: 0, paz: 3, stat: {}, cards: [], secret: null, won: false }); resetItems(q); if (q.gone) delete S.players[q.id]; } S.dirty = true; } break;
+    case 'again': if (boss && P.n === 'finale') { const keep = { players: S.players, code: S.code, seed: S.seed, rev: S.rev, epoch: S.epoch, host: S.host, owner: S.owner, noMus: S.noMus, used: S.used, game: S.game, rounds: S.rounds, place: S.place, votes: S.votes, placeName: S.placeName, eid: S.eid, noItems: S.noItems, custom: S.custom }; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, newState(keep.seed, keep.code), keep); Object.keys(S.used).forEach(k => { if (k[0] === 'r') delete S.used[k]; }); for (const q of Object.values(S.players)) { Object.assign(q, { stars: 0, sus: 0, paz: 3, stat: {}, cards: [], secret: null, won: false }); resetItems(q); if (q.gone) delete S.players[q.id]; } S.dirty = true; } break;
   }
 }
 function advance(S, now) {

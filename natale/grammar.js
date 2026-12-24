@@ -10,6 +10,7 @@ export function parseName(raw, kind, max = 34) {
   let s = clean(raw).slice(0, max).replace(/[.!?,;:]+$/, '').trim();
   if (!s) return null;
   let m = s.match(/^(il|lo|la|i|gli|le|uno|una|un)\s+(.+)$/i) || s.match(/^(l'|un')\s*(.+)$/i);
+  if (m && kind === 'stanza' && /^(i|gli|le)$/i.test(m[1])) return { art: '', rest: m[1].toLowerCase() + ' ' + m[2], g: m[1].toLowerCase() === 'le' ? 'f' : 'm', pl: 1 };
   const heap = r => ['creatura', 'ospite'].includes(kind) ? { art: 'la ', rest: 'banda di ' + r, g: 'f' } : { art: 'il ', rest: 'mucchio di ' + r, g: 'm' };
   if (m) {
     const a = m[1].toLowerCase(), r = m[2], w = r.split(' ')[0];
