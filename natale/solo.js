@@ -1,6 +1,6 @@
 // Prova da soli: stesso motore della partita vera, ma gli altri giocatori sono simulati su questo telefono. Niente rete.
-import { act, tick, newState, phaseKey, waiting } from './engine.js?v=6';
-import { MOODS } from './ruoli.js?v=6';
+import { act, tick, newState, phaseKey, waiting } from './engine.js?v=7';
+import { MOODS } from './ruoli.js?v=7';
 const pk = a => a[Math.floor(Math.random() * a.length)];
 const CAST = [['p-leo', 'Leo', 'bambino', '🐻'], ['p-zia', 'Zia Pina', 'adulto', '🐸'], ['p-mia', 'Mia', 'bambino', '🦄'], ['p-ugo', 'Ugo', 'adulto', '🧀']];
 
@@ -34,6 +34,6 @@ export class Solo {
     if (P.n === 'mosse') { if (!S.moves[p.id]?.v) A({ t: 'move', i: pk(p.role === 'adulto' && Math.random() < .75 ? p.cards.filter(c => !c.sly) : p.cards).i }); }
     else if (P.n === 'processo') { if (!S.ballots[p.id]) A({ t: 'vote', v: Math.random() < .35 && P.who !== p.id ? P.who : pk(ids) }); }
     else if (P.n === 'bottone') { if (now - P.at > 4000 && Math.random() < .03) A({ t: 'touch' }); }
-    else A({ t: 'ready', ph: P.n + (P.i ?? '') + S.round });
+    else if (P.n !== 'passo') A({ t: 'ready', ph: P.n + (P.i ?? '') + S.round });
   }
 }

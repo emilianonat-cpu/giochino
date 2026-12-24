@@ -1,5 +1,5 @@
 // Orchestra di telefoni: ogni telefono suona una parte diversa della stessa musichetta, sullo stesso orologio. Il dito prende il controllo dello strumento.
-import { SONGS, PARTS, INST, IDS, part, tune, ladder, hz, bus, playNote } from './suoni.js?v=6';
+import { SONGS, PARTS, INST, IDS, part, tune, ladder, hz, bus, playNote } from './suoni.js?v=7';
 export const canPlay = S => !!S && !S.noMus && !S.pause && !!SONGS[S.phase.n];
 // Posizione nella canzone: dipende solo dallo stato condiviso, quindi è uguale su tutti i telefoni
 export function songAt(S) { const g = SONGS[S.phase.n], q = 60000 / g.bpm; return { ...g, q, t0: S.phase.at ? S.phase.at + 900 : 0, len: g.s.length }; }

@@ -1,12 +1,12 @@
 // Motore del gioco. Un turno: guaio in corso, una carta a testa, reazione a catena, "chi è stato?". Tutto lo stato è un oggetto JSON.
-import { makeName, T, lowT, nm, cap, clean } from './grammar.js?v=6';
-import { ROOMS, PLACES, TRAITS, STATES, POWERS, CARDS, FACES, EFFECTS, PROMPTS, DISASTERS, PENANCE, EXCUSES } from './content.js?v=6';
-import { ROLES_X, ABIL, MOODS, TROUBLE, moodRoles, adultRoles } from './ruoli.js?v=6';
-import { RULES, odd } from './rules.js?v=6';
-import { addItem, playItem, applyItems, roundItems, resetItems, pts } from './items.js?v=6';
+import { makeName, T, lowT, nm, cap, clean } from './grammar.js?v=7';
+import { ROOMS, PLACES, TRAITS, STATES, POWERS, CARDS, FACES, EFFECTS, PROMPTS, DISASTERS, PENANCE, EXCUSES } from './content.js?v=7';
+import { ROLES_X, ABIL, MOODS, TROUBLE, moodRoles, adultRoles } from './ruoli.js?v=7';
+import { RULES, odd } from './rules.js?v=7';
+import { addItem, playItem, applyItems, roundItems, resetItems, pts } from './items.js?v=7';
 
 export const VERSION = 2;
-const DUR = { inventa: 60, evento: 6, mosse: 45, passo: 5, processo: 45, bottone_pre: 8, bottone: 18, esito: 12, botto: 6 };
+const DUR = { inventa: 60, evento: 6, mosse: 45, conto: 4, passo: 5.5, fermo: 8, processo: 45, bottone_pre: 8, bottone: 18, esito: 14, botto: 6 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ROLES = ['bambino', 'adulto'];
 const AVS = ['🎅', '🦌', '⛄', '🧦', '🐧', '🍊', '🐼', '🦄', '🐻', '🌶️', '🧀', '🚀', '🐸', '🦊', '🍩', '🐷'];
@@ -120,7 +120,7 @@ function resolve(S, now) {
   const ps = present(S), nk = Math.max(1, ps.filter(isKid).length), na = Math.max(1, ps.filter(p => !isKid(p)).length), sc = Math.min(1, 4 / ps.length), tr = S.trouble; // conta la squadra, non quanti siete
   const its = []; applyItems(S, { rnd: () => rnd(S), guard, acts: its, shuf: a => shuf(S, a) });
   for (const p of ps) { const it = S.moves[p.id]?.item; if (it && !it.eco) { if (it.pw.endsWith('_red')) burn(S, 4 * sc); if (it.pw.endsWith('_blue')) burn(S, -4 * sc); } }
-  its.slice(0, 2).forEach(a => full.push({ an: 'foto', x: '📷', y: a.i, h: a.h }));
+  const side = its.slice(0, 2).map(a => ({ e: '📷', h: a.h })); // succede a margine: si legge nel fermo immagine
   const mv = q => S.moves[q.id]?.c, live = q => S.moves[q.id]?.v && mv(q), shield = []; let video = 0;
   // Abilità: prima di tutto, con la loro battuta
   for (const p of shuf(S, ps.filter(p => live(p) && mv(p).k === 'ab'))) {
@@ -130,28 +130,28 @@ function resolve(S, now) {
       annullaA: () => { const t = o.find(q => !isKid(q) && mv(q).k !== 'ab'); if (t) delete S.moves[t.id].v; }, annullaB: () => { const t = o.find(q => isKid(q) && mv(q).k !== 'ab'); if (t) delete S.moves[t.id].v; },
       bis: () => { for (const x of shuf(S, usable(S)).slice(0, 2)) { const c = kidCard(S, x, ['doppio']); hit(S, x, c.k); heat(x.id, c.h); burn(S, 3); acts.push({ p: p.id, q: c.q, f: 2 }); } },
       scambio: () => { const [a, b] = o.filter(q => mv(q).x); if (a && b) { const m = S.moves[a.id], n = S.moves[b.id], X = ent(S, m.c.x), Y = ent(S, n.c.x); if (X && Y && ![m, n].some(z => ['mangia', 'rompi', 'ripara'].includes(z.c.k))) { m.c = mk(S, m.c.k, Y, m.c.sly); n.c = mk(S, n.c.k, X, n.c.sly); } } } })[R.ab]?.();
-    full.push({ an: 'ruolo', x: R.e, y: ABIL[R.ab][0], h: both(R.n), b: both(R.b) });
+    side.push({ e: R.e, h: both(R.n) });
   }
   S.shield = shield;
   for (const p of shuf(S, ps.filter(p => live(p) && mv(p).k === 'caos'))) {
     const ch = p.chaos, r = pick(S, ROOMS.filter(r => usable(S).some(e => e.room === r))) || 'salotto', xs = usable(S).filter(e => e.room === r), h = T(['{x}! {r} ' + EFFECTS[ch.fx][2][0], '{x}! {r}, ' + EFFECTS[ch.fx][2][1]], { x: ch, r: roomOf(S, r) }); ch.used = true;
-    xs.forEach(e => { hit(S, e, ch.fx); heat(e.id, h); }); burn(S, 11 * Math.max(.75, sc)); full.push({ an: 'caos', x: '☄️', y: EFFECTS[ch.fx][0], h }); acts.push({ p: p.id, q: lowT(T(['ha scatenato {x}', 'unleashed {x}'], { x: ch })), f: 3 });
+    xs.forEach(e => { hit(S, e, ch.fx); heat(e.id, h); }); burn(S, 11 * Math.max(.75, sc)); full.push({ an: 'caos', k: ch.fx, x: '☄️', y: EFFECTS[ch.fx][0], h, ents: xs.map(e => e.id) }); acts.push({ p: p.id, q: lowT(T(['ha scatenato {x}', 'unleashed {x}'], { x: ch })), f: 3 });
   }
   const norm = shuf(S, ps.filter(p => live(p) && mv(p).x)); let best = null;
   for (const p of norm.filter(p => POWERS[mv(p).k] || ['rompi', 'mangia'].includes(mv(p).k))) {
     const c = mv(p), x = ent(S, c.x); if (!x) continue; if (x.st.rotto || x.st.mangiato) { burn(S, 2 / nk); continue; }
-    const z = hit(S, x, c.k); heat(z.id, c.h); burn(S, c.f * (isKid(p) ? 7.5 / nk : 3 / na) + (tr.e === x.id ? 3 / nk : 0)); acts.push({ p: p.id, q: c.q, f: c.f }); if (!best || c.f > best.f) best = { f: c.f, an: { mangia: 'mangia', rompi: 'schiaccia', vola: 'volavia', gigante: 'incastro', libero: 'corre', balla: 'trenino', gelo: 'nevicata', sonno: 'dorme' }[c.k] || 'x', ...(['mangia', 'rompi'].includes(c.k) ? { x: c.e, y: x.emoji } : { x: x.emoji, y: c.e }), ro: x.room, h: c.h, ents: [x.id] };
+    const z = hit(S, x, c.k); heat(z.id, c.h); burn(S, c.f * (isKid(p) ? 7.5 / nk : 3 / na) + (tr.e === x.id ? 3 / nk : 0)); acts.push({ p: p.id, q: c.q, f: c.f }); if (!best || c.f > best.f) best = { f: c.f, k: c.k, an: { mangia: 'mangia', rompi: 'schiaccia', vola: 'volavia', gigante: 'incastro', libero: 'corre', balla: 'trenino', gelo: 'nevicata', sonno: 'dorme' }[c.k] || 'x', ...(['mangia', 'rompi'].includes(c.k) ? { x: c.e, y: x.emoji } : { x: x.emoji, y: c.e }), ro: x.room, h: c.h, ents: [x.id] };
   }
   let bf = null;
   for (const p of norm.filter(p => ['sistema', 'insabbia', 'ripara', 'fuori'].includes(mv(p).k))) {
     const c = mv(p), x = ent(S, c.x); if (!x) continue; const own = S.players[p.id].secret?.e === x.id;
     if (c.k === 'sistema') { x.st = x.st.rotto || x.st.mangiato ? x.st : {}; guard.add(x.id); } if (c.k === 'ripara') { x.st = {}; guard.add(x.id); } if (c.k === 'insabbia') x.hid = own ? 1 : 2; if (c.k === 'fuori') { x.room = 'fuori'; if (tr.e === x.id) delete x.st[tr.s]; }
-    if (c.k !== 'fuori') hot.delete(x.id); burn(S, -c.f * 2.4 / (isKid(p) ? nk : na)); if (c.q) acts.push({ p: p.id, q: c.q, f: c.f - 1 }); if (!bf || tr.e === x.id) bf = { an: c.k === 'insabbia' ? 'scioglie' : 'x', x: x.emoji, y: c.e, ro: x.room, h: c.h, ents: [x.id] };
+    if (c.k !== 'fuori') hot.delete(x.id); burn(S, -c.f * 2.4 / (isKid(p) ? nk : na)); if (c.q) acts.push({ p: p.id, q: c.q, f: c.f - 1 }); if (!bf || tr.e === x.id) bf = { k: c.k, an: c.k === 'insabbia' ? 'scioglie' : 'x', x: x.emoji, y: c.e, ro: x.room, h: c.h, ents: [x.id] };
   }
-  if (best) full.push(best); if (bf && full.length < 3) full.push(bf);
+  full.splice(best ? 1 : 2); if (best) full.push(best); if (bf && full.length < 2) full.push(bf);
   const hx = ent(S, tr.e), calm = !hx || hx.hid || !hx.st[tr.s]; burn(S, calm ? -2 : 8);
   // 4. Catena: ogni conseguenza scalda chi ha coinvolto, e la prossima parte più facilmente da lì
-  const seen = new Set(), want = Math.max(1, 3 - full.length); let link = null;
+  const seen = new Set(), want = Math.max(1, 3 - full.length); let link = full.at(-1)?.ents || null;
   for (let i = 0; i < want; i++) {
     const c = [], free = usable(S).filter(e => !guard.has(e.id));
     for (const R of RULES) {
@@ -160,10 +160,10 @@ function resolve(S, now) {
       for (const x of (R.id === 'bis' ? free : pool)) {
         const ys = R.n === 1 ? [null] : pool.filter(y => y.id !== x.id && (R.far ? y.room !== x.room : y.room === x.room));
         for (const y of ys) {
-          const key = R.id + x.id + (y?.id || ''); if (seen.has(key) || !R.c(x, y)) continue;
+          const key = R.id + x.id + (y?.id || ''); if (seen.has(key) || !R.c(x, y) || (R.id === 'bis' && hot.has(y.id))) continue;
           const hx = hot.has(x.id), hy = y && hot.has(y.id);
           const lk = link && (link.includes(x.id) || (y && link.includes(y.id)));
-          c.push({ R, x, y, key, w: R.w * (hx || hy ? 4 : 1) * (lk ? 3 : 1) * Math.pow(.3, S.used['r' + R.id] || 0) * (seen.has('id' + R.id) ? .15 : 1) / Math.sqrt(ys.length) });
+          c.push({ R, x, y, key, w: R.w * (hx || hy ? 5 : 1) * (lk ? 14 : 1) * Math.pow(.3, S.used['r' + R.id] || 0) * (seen.has('id' + R.id) ? .15 : 1) / Math.sqrt(ys.length) });
         }
       }
     }
@@ -176,11 +176,15 @@ function resolve(S, now) {
     heat(x.id, h); if (y) heat(y.id, h); link = [x.id, y?.id].filter(Boolean);
   }
   if (S.flip) { const d = S.fuse - before; S.boom = 0; S.fuse = clamp(before - d, S.round >= minBoom(S) ? 0 : 7, 100); if (S.fuse <= 0) S.boom = S.round; S.flip = false; }
-  if (video) { const a = shuf(S, acts)[0]; if (a) full.push({ an: 'ruolo', x: S.players[a.p].av, y: '📹', h: { it: S.players[a.p].name + ' ' + a.q.it, en: S.players[a.p].name + ' ' + a.q.en } }); }
-  full.forEach(s => S.log.push({ r: S.round, i: s.x, h: s.h })); S.fuse = Math.round(S.fuse * 10) / 10; S.acts = acts; S.steps = full.slice(0, 6); S.result = { before, after: S.fuse, calm };
-  startStep(S, now, 0);
+  if (video) { const a = shuf(S, acts)[0]; if (a) side.push({ e: '📹', h: { it: S.players[a.p].name + ' ' + a.q.it, en: S.players[a.p].name + ' ' + a.q.en } }); }
+  full.forEach(s => S.log.push({ r: S.round, i: s.x, h: s.h })); S.fuse = Math.round(S.fuse * 10) / 10; S.acts = acts; S.steps = full.slice(0, 3);
+  // Il titolo del disastro, uguale per tutti
+  const inv = [...new Set(S.steps.flatMap(s => s.ents || []))].map(id => ent(S, id)).filter(Boolean), dead = inv.find(e => e.st.rotto || e.st.mangiato), wild = inv.find(e => odd(e)) || inv[0], bad = S.fuse < before - 1;
+  const t = S.boom ? ['Ecco. Appunto.', 'There it goes.'] : dead ? ['{x} non ce l\'ha fatta', '{x} didn\'t make it'] : bad && wild ? pick(S, [['{x} è fuori controllo', '{x} is out of control'], ['Fermate {x}!', 'Stop {x}!'], ['{x} ha vinto. Noi no', '{x} won. We didn\'t']]) : pick(S, [['Salvi. Per ora', 'Safe. For now'], ['Ha funzionato?!', 'That worked?!'], ['Quasi normale', 'Almost normal']]);
+  S.result = { before, after: S.fuse, calm, h: T(t, { x: dead || wild }), who: inv.slice(0, 4).map(e => ({ e: e.emoji, st: e.hid ? {} : e.st })), side: side.slice(-3) };
+  setPhase(S, now, 'conto');
 }
-function startStep(S, now, i) { if (i < S.steps.length) return setPhase(S, now, 'passo', { i }, S.steps[i].b ? 6 : DUR.passo); if (S.boom) return setPhase(S, now, 'botto'); startTable(S, now); }
+function startStep(S, now, i) { if (i < S.steps.length) return setPhase(S, now, 'passo', { i }, DUR.passo); setPhase(S, now, 'fermo'); }
 
 /* ---------- a tavola ---------- */
 function startTable(S, now) {
@@ -253,15 +257,15 @@ export function act(S, a, now) {
 }
 function advance(S, now) {
   const P = S.phase;
-  ({ inventa: () => { present(S).forEach(p => { if (!p.per) cast(S, p); }); nextRound(S, now); }, evento: () => setPhase(S, now, 'mosse'), mosse: () => resolve(S, now), passo: () => startStep(S, now, P.i + 1), botto: () => finale(S, now), processo: () => endTable(S, now), bottone_pre: () => { S.touch = {}; setPhase(S, now, 'bottone'); }, bottone: () => endTable(S, now), esito: () => next(S, now) }[P.n] || (() => {}))();
+  ({ inventa: () => { present(S).forEach(p => { if (!p.per) cast(S, p); }); nextRound(S, now); }, evento: () => setPhase(S, now, 'mosse'), mosse: () => resolve(S, now), conto: () => startStep(S, now, 0), fermo: () => (S.boom ? setPhase(S, now, 'botto') : startTable(S, now)), passo: () => startStep(S, now, P.i + 1), botto: () => finale(S, now), processo: () => endTable(S, now), bottone_pre: () => { S.touch = {}; setPhase(S, now, 'bottone'); }, bottone: () => endTable(S, now), esito: () => next(S, now) }[P.n] || (() => {}))();
   S.dirty = true;
 }
 // Chi stiamo aspettando: serve anche all'interfaccia
 export function waiting(S) {
   const a = actives(S);
-  switch (S.phase.n) { case 'inventa': case 'evento': case 'passo': case 'esito': return a.filter(p => !S.ready[p.id]); case 'mosse': return a.filter(p => !S.moves[p.id]?.v); case 'processo': return a.filter(p => !S.ballots[p.id]); default: return null; }
+  switch (S.phase.n) { case 'inventa': case 'evento': case 'esito': return a.filter(p => !S.ready[p.id]); case 'mosse': return a.filter(p => !S.moves[p.id]?.v); case 'processo': return a.filter(p => !S.ballots[p.id]); default: return null; }
 }
-const MIN = { evento: 2, passo: 1.5, esito: 3, processo: 6, mosse: 2 };
+const MIN = { evento: 2, esito: 5, processo: 6, mosse: 2 };
 export function tick(S, now) {
   const P = S.phase; if (S.pause || P.n === 'lobby' || P.n === 'finale' || !actives(S).length) return;
   if (P.end && now >= P.end) return advance(S, now);

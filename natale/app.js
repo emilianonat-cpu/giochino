@@ -1,11 +1,11 @@
-import { Net, newState, newCode, uid } from './net.js?v=6';
-import { Solo } from './solo.js?v=6';
-import { waiting, phaseKey, actives, present, roomOf, placeTitle, secretText, roleOf, traitor, LENGTHS } from './engine.js?v=6';
-import { ABIL, MOODS } from './ruoli.js?v=6';
-import { ROOMS, PLACES, STATES, PROMPTS, DISASTERS, LURES } from './content.js?v=6';
-import { nm, cap } from './grammar.js?v=6';
-import { musicUI } from './musica.js?v=6';
-import { itemsUI } from './camera.js?v=6';
+import { Net, newState, newCode, uid } from './net.js?v=7';
+import { Solo } from './solo.js?v=7';
+import { waiting, phaseKey, actives, present, roomOf, placeTitle, secretText, roleOf, traitor, LENGTHS } from './engine.js?v=7';
+import { ABIL, MOODS } from './ruoli.js?v=7';
+import { ROOMS, PLACES, STATES, PROMPTS, DISASTERS, LURES } from './content.js?v=7';
+import { nm, cap } from './grammar.js?v=7';
+import { musicUI } from './musica.js?v=7';
+import { itemsUI } from './camera.js?v=7';
 
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -42,7 +42,24 @@ function paint(root, html) { const t = document.createElement(root.nodeName); t.
 /* --- suoni sintetizzati, niente file --- */
 let ac; const wakeAudio = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} };
 function beep(seq, type = 'triangle', v = .12) { if (!sound || !ac) return; let t = ac.currentTime; for (const [f, d] of seq) { if (f) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } t += d * .8; } }
-const SND = { evento: () => beep([[196, .12], [185, .12], [147, .35]], 'sawtooth', .09), mosse: () => beep([[330, .12], [330, .12], [523, .25]]), passo: () => beep([[196, .1], [294, .18]], 'square', .06), botto: () => beep([[110, .3], [70, .5], [45, .9]], 'sawtooth', .22), processo: () => beep([[147, .4], [139, .6]], 'sawtooth', .08), bottone: () => beep([[880, .1], [0, .1], [880, .1]], 'square', .06), finale: () => beep([[523, .15], [523, .1], [523, .1], [659, .2], [784, .2], [1047, .6]]), alarm: () => beep([[880, .15], [440, .15], [880, .15], [440, .3]], 'sawtooth', .16) };
+// Rumori del pasticcio: onde che scivolano e soffi di rumore, niente file
+let nz; const noise = () => { if (!nz) { nz = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nz; };
+const slide = (t, f, g, d, ty = 'triangle', v = .16) => { const o = ac.createOscillator(), a = ac.createGain(), T0 = ac.currentTime + t; o.type = ty; o.frequency.setValueAtTime(f, T0); o.frequency.exponentialRampToValueAtTime(g, T0 + d); a.gain.setValueAtTime(.0001, T0); a.gain.linearRampToValueAtTime(v, T0 + .012); a.gain.exponentialRampToValueAtTime(.001, T0 + d); o.connect(a).connect(ac.destination); o.start(T0); o.stop(T0 + d + .02); };
+const hiss = (t, d, f = 1200, v = .3, ty = 'lowpass', g = f) => { const s = ac.createBufferSource(), q = ac.createBiquadFilter(), a = ac.createGain(), T0 = ac.currentTime + t; s.buffer = noise(); s.loop = true; q.type = ty; q.frequency.setValueAtTime(f, T0); q.frequency.exponentialRampToValueAtTime(g, T0 + d); a.gain.setValueAtTime(v, T0); a.gain.exponentialRampToValueAtTime(.001, T0 + d); s.connect(q).connect(a).connect(ac.destination); s.start(T0); s.stop(T0 + d); };
+const FX = {
+  crash: () => { hiss(0, .5, 5000, .5, 'lowpass', 400); slide(0, 190, 45, .4, 'square', .16); [0, .16, .27, .4].forEach((t, i) => slide(t + .1, 2300 - i * 330, 1500 - i * 200, .09, 'triangle', .1)); }, sbonk: () => { slide(0, 900, 160, .45, 'sine', .14); hiss(.45, .18, 900, .5); slide(.45, 160, 60, .25, 'square', .2); slide(.75, 700, 640, .5, 'sine', .08); },
+  splash: () => { hiss(0, .7, 700, .5, 'bandpass', 2600); [.15, .3, .42].forEach(t => slide(t, 400, 1100, .09, 'sine', .12)); }, corsa: () => { [0, .11, .22, .33, .44].forEach((t, i) => slide(t, 280 + i * 50, 200 + i * 50, .07, 'square', .09)); slide(.55, 350, 1700, .35, 'sine', .14); }, vola: () => { slide(0, 280, 1500, .9, 'sine', .16); hiss(0, .9, 600, .14, 'bandpass', 3000); },
+  boing: () => { [0, .17, .31, .42].forEach((t, i) => slide(t, 170 + i * 60, 460 + i * 90, .16, 'triangle', .2 - i * .03)); }, gnam: () => { [0, .2, .4].forEach(t => { hiss(t, .1, 1700, .4); slide(t, 210, 110, .1, 'square', .1); }); slide(.8, 130, 62, .55, 'sawtooth', .17); }, balla: () => { [262, 330, 392, 330, 262].forEach((f, i) => slide(i * .15, f, f * .98, .12, 'square', .09)); [0, .3, .6].forEach(t => hiss(t, .06, 6000, .22, 'highpass')); },
+  gelo: () => { [2093, 1760, 1568, 1319, 1047, 880].forEach((f, i) => slide(i * .09, f, f * .99, .28, 'sine', .11)); }, molle: () => { slide(0, 520, 70, .95, 'sine', .2); [.3, .55, .8].forEach(t => slide(t, 200, 330, .08, 'sine', .1)); }, russa: () => { slide(0, 72, 105, .55, 'sawtooth', .15); slide(.62, 950, 480, .5, 'sine', .08); }, zap: () => { for (let i = 0; i < 6; i++) slide(i * .06, 1700 - i * 100, 260, .05, 'sawtooth', .1); }, fuoco: () => { hiss(0, .9, 2600, .35, 'bandpass', 600); [.1, .32, .5, .7].forEach(t => hiss(t, .04, 5000, .4, 'highpass')); },
+  colla: () => { slide(0, 230, 560, .3, 'sine', .2); hiss(.3, .05, 1300, .5); slide(.4, 560, 190, .3, 'sine', .14); }, amore: () => { slide(0, 440, 880, .4, 'sine', .15); slide(.45, 1400, 2300, .09, 'sine', .16); }, porta: () => { slide(0, 250, 390, .4, 'sawtooth', .04); hiss(.45, .22, 500, .7); slide(.45, 110, 48, .25, 'square', .22); }, shh: () => hiss(0, .75, 4200, .22, 'bandpass'), tlac: () => { hiss(0, .05, 2600, .4); hiss(.13, .05, 3400, .4); slide(.26, 784, 784, .1); slide(.38, 1047, 1047, .3); }, pop: () => slide(0, 300, 1250, .1, 'sine', .25), sveglia: () => { for (let i = 0; i < 8; i++) slide(i * .07, i % 2 ? 1250 : 1560, i % 2 ? 1250 : 1560, .06, 'square', .08); },
+  tic: () => slide(0, 660, 640, .13, 'square', .11), via: () => { slide(0, 990, 990, .35, 'square', .13); hiss(0, .3, 3000, .2, 'highpass'); }, clic: () => { hiss(0, .05, 3500, .5, 'highpass'); hiss(.1, .09, 2200, .4); }, giu: () => { [311, 294, 277].forEach((f, i) => slide(i * .3, f, f * .97, .26, 'sawtooth', .1)); slide(.9, 262, 205, .95, 'sawtooth', .12); }, su: () => [523, 659, 784, 1047].forEach((f, i) => slide(i * .11, f, f, i === 3 ? .5 : .12, 'triangle', .16)), rullo: () => { for (let i = 0; i < 26; i++) hiss(i * .08, .06, 1100, .1 + i * .012); }, tada: () => { [523, 659, 784].forEach(f => slide(0, f, f, .16, 'square', .06)); [698, 880, 1047].forEach(f => slide(.2, f, f, .8, 'square', .06)); hiss(.2, .6, 6000, .16, 'highpass'); },
+};
+const play = n => { if (sound && ac && FX[n]) try { FX[n](); } catch {} };
+// Gesto o regola → [rumore, parola da fumetto]: si capisce anche con il telefono muto
+const BAM = { rompi: ['crash', 'CRASH!'], mangia: ['gnam', 'GNAM!'], fuoco: ['fuoco', 'FSSSH!'], bagnato: ['splash', 'SPLASH!'], colla: ['colla', 'SCIAF!'], amore: ['amore', 'SMACK!'], doppio: ['pop', 'POP!'], gigante: ['boing', 'BOING!'], libero: ['corsa', 'FIUUU!'], vola: ['vola', 'WOOOSH!'], balla: ['balla', 'UNZ UNZ!'], gelo: ['gelo', 'BRRR!'], sonno: ['russa', 'RONF!'], sistema: ['tlac', 'TLAC!'], ripara: ['tlac', 'TLAC!'], insabbia: ['shh', 'SHHH!'], fuori: ['porta', 'SLAM!'],
+  propaga: ['fuoco', 'FSSSH!'], spegne: ['splash', 'PSSSH!'], bis: ['pop', 'POP!'], cade: ['crash', 'SBAM!'], cadesu: ['sbonk', 'SBONK!'], volavia: ['vola', 'WOOOSH!'], schiaccia: ['sbonk', 'SPLAT!'], incastro: ['boing', 'SGNEK!'], corre: ['corsa', 'FIUUU!'], trascina: ['corsa', 'YOINK!'], sveglia: ['sveglia', 'DRIIIN!'], dorme: ['russa', 'RONF!'], trenino: ['balla', 'UNZ UNZ!'], danzarotta: ['crash', 'SBAM!'], segue: ['corsa', 'TIP TAP!'], serenata: ['amore', 'LA LA LAAA!'], scivola: ['sbonk', 'SWIIISH!'], scioglie: ['molle', 'BLOB!'], corto: ['zap', 'BZZZT!'], puzza: ['molle', 'PUAH!'], contagio: ['zap', 'ZAP!'], offeso: ['porta', 'SLAM!'], scandalo: ['sveglia', 'OOOH!'], nevicata: ['gelo', 'BRRR!'], spruzza: ['splash', 'SPLASH!'], banda: ['balla', 'YEAH!'], brucia: ['fuoco', 'FSSSH!'], spettegola: ['tlac', 'CIN CIN!'], curiosa: ['pop', 'OPS!'], caos: ['crash', 'BOOM!'] };
+const bam = s => BAM[s.k] || BAM[s.an] || ['pop', 'BUM!'];
+const SND = { evento: () => { play((BAM[net.S.trouble.s] || BAM.caos)[0]); }, mosse: () => beep([[330, .12], [330, .12], [523, .25]]), botto: () => beep([[110, .3], [70, .5], [45, .9]], 'sawtooth', .22), processo: () => beep([[147, .4], [139, .6]], 'sawtooth', .08), bottone: () => beep([[880, .1], [0, .1], [880, .1]], 'square', .06), finale: () => beep([[523, .15], [523, .1], [523, .1], [659, .2], [784, .2], [1047, .6]]), alarm: () => beep([[880, .15], [440, .15], [880, .15], [440, .3]], 'sawtooth', .16) };
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
 let lock; async function stayAwake() { try { if (!document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => net && stayAwake());
@@ -103,8 +120,8 @@ function house(S) {
 // La miccia: a sinistra la bomba, a destra la scintilla che le corre incontro
 const fuse = (S, big) => `<div class="fuse ${big ? 'bigf' : ''} ${S.fuse < 25 ? 'hot' : ''}" role="img" aria-label="${_('Miccia', 'Fuse')}: ${Math.round(S.fuse)}%"><span>${S.boom ? '💥' : '💣'}</span><div><i style="width:${S.dark === S.round ? 100 : Math.max(0, S.fuse)}%">${S.dark === S.round ? '<b>❓</b>' : S.boom ? '' : '<b>🔥</b>'}</i></div></div>`;
 function top(S, p) {
-  const P = S.phase, live = S.result && P.n === 'passo', f = live ? S.result.before + (S.result.after - S.result.before) * (P.i + 1) / S.steps.length : S.fuse;
-  return `<header class="top">${fuse(P.n === 'passo' ? { ...S, boom: 0, fuse: Math.max(2, f) } : S)}<button class="menu" data-a="menu" aria-label="${_('La mia carta e menu', 'My card and menu')}">${roleOf(p)?.e || '☰'}</button>${['mosse', 'processo'].includes(P.n) && !S.moves[pid]?.v ? '<div class="time" aria-hidden="true"><i id="tbar"></i></div>' : ''}</header>${net.online() ? '' : `<p class="net">${_('Linea caduta. Riprovo.', 'Line dropped. Retrying.')}</p>`}`;
+  const P = S.phase;
+  return `<header class="top">${fuse(P.n === 'passo' ? { ...S, boom: 0, fuse: S.result.before } : S)}<button class="menu" data-a="menu" aria-label="${_('La mia carta e menu', 'My card and menu')}">${roleOf(p)?.e || '☰'}</button>${['mosse', 'processo'].includes(P.n) && !S.moves[pid]?.v ? '<div class="time" aria-hidden="true"><i id="tbar"></i></div>' : ''}</header>${net.online() ? '' : `<p class="net">${_('Linea caduta. Riprovo.', 'Line dropped. Retrying.')}</p>`}`;
 }
 // Chi manca: solo facce
 const waitTxt = S => { const w = waiting(S); return w?.length ? '⏳ ' + w.slice(0, 8).map(p => p.av).join(' ') : ''; };
@@ -117,6 +134,7 @@ function vCarta(S, p) {
 }
 const AN0 = { vola: 'volavia', gigante: 'incastro', libero: 'corre', balla: 'trenino', bagnato: 'scivola', fuoco: 'x', colla: 'x' };
 const vEvento = S => tap(S, `${S.round >= S.rounds ? `<span class="turno">${_('Ultimo turno!', 'Last round!')}</span>` : ''}${stage(S, { an: AN0[S.trouble.s], x: S.trouble.x, y: S.trouble.i, ro: S.trouble.r })}<b class="tit">${esc(tx(S.trouble.h))}!</b>`);
+
 function vMosse(S, p) {
   if (S.moves[pid]?.v) return `<div class="solo1"><div class="mon0 wob">${kid(p) ? '😇' : '🙄'}</div><b class="tit">${_('Faccia innocente!', 'Look innocent!')}</b><p class="wait">${waitTxt(S)}</p></div>`;
   return `<h2 class="c">${kid(p) ? _('Che combini?', 'What will you do?') : _('Che fai?', 'What will you do?')}</h2><div class="carte">${p.cards.map(c => { const b = kid(p) || c.sly, sp = ['ab', 'caos'].includes(c.k); return `<button class="carta ${sp ? 'sp' : b ? 'br' : 'sv'}" data-a="gioca" data-v="${c.i}"><i>${c.e}</i><b>${esc(tx(c.l))}<small>${sp ? _('Una volta sola', 'One use') : (c.sly ? '🤫 ' : '') + (b && !['insabbia', 'ripara', 'fuori'].includes(c.k) ? '🔥' : '🧯').repeat(c.f)}${c.x === S.trouble.e ? ' 🚨' : ''}</small></b>${c.m && !sp ? mon(c.m) : ''}</button>`; }).join('')}</div>`;
@@ -124,7 +142,17 @@ function vMosse(S, p) {
 // Teatrino: ogni regola del motore ha la sua animazione
 const ANIM = { corre: 'run', trascina: 'run2', segue: 'chase', puzza: 'flee', offeso: 'run', volavia: 'fly', mangia: 'eat', bis: 'pop', cade: 'fall', cadesu: 'drop', schiaccia: 'squash', incastro: 'grow', trenino: 'dance', danzarotta: 'dance', serenata: 'dance', spettegola: 'dance', nevicata: 'freeze', scivola: 'flee', scioglie: 'melt', dorme: 'sleep', caos: 'boom', foto: 'pop', ruolo: 'fermo' };
 const stage = (S, s) => `<span class="stage an-${ANIM[s.an] || 'shake'}"><span class="bg" aria-hidden="true">${s.ro ? roomOf(S, s.ro).e : '🎄'}</span><span class="act">${mon(s.x || s.i, 'x')}${s.y ? mon(s.y, 'y') : ''}</span></span>`;
-const vPasso = S => { const s = S.steps[S.phase.i]; return tap(S, `<span data-k="p${S.phase.i}">${stage(S, s)}<b class="tit">${esc(tx(s.h))}</b>${s.b ? `<em>«${esc(tx(s.b))}»</em>` : ''}</span>`); };
+// Il pasticcio: stesso momento e stessa scena per tutti. Prima la causa, poi il botto e il titolo
+const since = S => net.now() - S.phase.at;
+const vConto = S => { const n = 3 - Math.floor(Math.max(0, since(S) - 200) / 1000); return `<div class="solo1"><p class="tit">${_('Guardate tutti!', 'Everybody look!')}</p><div class="conto" data-k="c${n}">${n > 0 ? n : '👀'}</div></div>`; };
+const LINKS = [['', ''], ['E allora…', 'And so…'], ['E quindi…', 'And then…']];
+const vPasso = S => { const i = S.phase.i, s = S.steps[i]; return `<div class="scena" data-k="p${i}"><p class="poi">${tx(LINKS[i] || LINKS[2])}&nbsp;</p><div class="palco">${stage(S, s)}<span class="bam">${bam(s)[1]}</span></div><b class="tit dopo">${esc(tx(s.h))}!</b></div>`; };
+function vFermo(S) {
+  const R = S.result, late = since(S) > 2300, d = R.after - R.before, bad = d < -1;
+  return `<div class="scena"><div class="flash" data-k="flash"></div><div class="foto"><span>${R.who.map(z => mon(z.e, '', z.st)).join('')}</span></div><b class="tit">${esc(tx(R.h))}</b>
+  ${fuse({ ...S, boom: late && S.boom, fuse: late ? R.after : R.before, dark: 0 }, 1)}<p class="tit giu ${late ? '' : 'inv'} ${bad ? 'male' : 'bene'}">${S.dark === S.round ? '❓' : bad ? _('Miccia più corta!', 'Shorter fuse!') : d > 1 ? _('Miccia più lunga!', 'Longer fuse!') : _('Miccia ferma!', 'Fuse holds!')}</p>
+  ${R.side.length ? `<div class="lati">${R.side.map(x => `<span>${x.e} ${esc(tx(x.h))}</span>`).join('')}</div>` : ''}</div>`;
+}
 const vBotto = () => `<div class="solo1"><div class="boomx">💥</div><b class="tit gig">${_('BOTTO!', 'BANG!')}</b></div>`;
 function vProcesso(S, p) {
   const P = S.phase, v = S.ballots[pid];
@@ -138,7 +166,8 @@ function vBottone(S) {
 function vEsito(S, p) {
   const P = S.phase, av = i => S.players[i]?.av || '❓', nn = i => esc(S.players[i]?.name || '');
   if (P.t === 'bottone') return tap(S, `<span class="mon0 pop">${P.hit.map(av).join('') || '🧊'}</span><b class="tit">${P.hit.length ? _(`${names(S, P.hit)}: ${P.hit.length > 1 ? 'avete' : 'hai'} toccato!`, `${names(S, P.hit)}: you touched it!`) : _('Nessuno ha toccato. Inquietante.', 'Nobody touched it. Creepy.')}</b>`);
-  return tap(S, `${mon(av(P.who), 'gig')}<b class="tit">${P.ok ? _(`Beccato! È stato ${nn(P.who)}`, `Busted! It was ${nn(P.who)}`) : P.sh ? _(`È stato ${nn(P.who)}, ma paga ${nn(P.fall)}`, `It was ${nn(P.who)}, but ${nn(P.fall)} pays`) : _(`Sbagliato! È stato ${nn(P.who)}`, `Wrong! It was ${nn(P.who)}`)}</b>${P.pen ? `<em>${nn(P.fall)}: ${esc(tx(P.pen))}</em>` : ''}`, P.ok ? 'ok' : 'ko');
+  if (since(S) < 2300) return `<div class="solo1"><b class="tit">${_('È stato…', 'It was…')}</b><div class="facciona">${present(S).map(x => x.av).join('')}</div></div>`;
+  return tap(S, `${mon(av(P.who), 'gig pop')}<b class="tit">${P.ok ? _(`Beccato! È stato ${nn(P.who)}`, `Busted! It was ${nn(P.who)}`) : P.sh ? _(`È stato ${nn(P.who)}, ma paga ${nn(P.fall)}`, `It was ${nn(P.who)}, but ${nn(P.fall)} pays`) : _(`Sbagliato! È stato ${nn(P.who)}`, `Wrong! It was ${nn(P.who)}`)}</b>${P.pen ? `<em>${nn(P.fall)}: ${esc(tx(P.pen))}</em>` : ''}`, P.ok ? 'ok' : 'ko');
 }
 function vFinale(S, p) {
   const P = S.phase, ps = present(S).sort((a, b) => b.stars - a.stars);
@@ -146,10 +175,11 @@ function vFinale(S, p) {
   <ol class="rank">${ps.map((x, i) => { const R = roleOf(x); return `<li><i>${x.av}</i><span><b>${i ? '' : '🥇 '}${esc(x.name)}</b><small>${R ? R.e + ' ' + esc(tx(R.n)) : ''}</small><small class="${traitor(x.secret) ? 'trad' : ''}">${x.won ? '✅' : '❌'} ${esc(tx(x.secTxt))}</small></span><strong>${x.stars}</strong></li>`; }).join('')}</ol>
   ${isBoss(S) ? btn('again', _('Rivincita!', 'Rematch!'), 'red') : ''}`;
 }
-const VIEWS = { lobby: vLobby, inventa: vCarta, evento: vEvento, mosse: vMosse, passo: vPasso, botto: vBotto, processo: vProcesso, bottone_pre: vPre, bottone: vBottone, esito: vEsito, finale: vFinale };
+const VIEWS = { lobby: vLobby, inventa: vCarta, evento: vEvento, mosse: vMosse, conto: vConto, passo: vPasso, fermo: vFermo, botto: vBotto, processo: vProcesso, bottone_pre: vPre, bottone: vBottone, esito: vEsito, finale: vFinale };
 function vTv(S) {
   const P = S.phase; if (P.n === 'lobby') return vLobby(S, null); if (P.n === 'finale') return vFinale(S, null);
-  const h = { inventa: _('Chi siete stasera?', 'Who are you tonight?'), evento: tx(S.trouble?.h), mosse: _('Tutti tramano…', 'Everyone\'s plotting…'), botto: _('BOTTO!', 'BANG!'), processo: tx(P.q), bottone_pre: _('Mani in alto!', 'Hands up!'), bottone: _('NON TOCCARE', 'DON\'T TOUCH'), esito: _('Verdetto', 'Verdict'), passo: tx(S.steps?.[P.i]?.h) }[P.n];
+  const h = { inventa: _('Chi siete stasera?', 'Who are you tonight?'), evento: tx(S.trouble?.h), mosse: _('Tutti tramano…', 'Everyone\'s plotting…'), botto: _('BOTTO!', 'BANG!'), processo: tx(P.q), bottone_pre: _('Mani in alto!', 'Hands up!'), bottone: _('NON TOCCARE', 'DON\'T TOUCH'), esito: _('Verdetto', 'Verdict'), passo: tx(S.steps?.[P.i]?.h), conto: _('Guardate tutti!', 'Everybody look!') }[P.n];
+  if (P.n === 'conto') return vConto(S); if (P.n === 'fermo') return vFermo(S); if (P.n === 'passo') return vPasso(S); if (P.n === 'esito') return vEsito(S, null); if (P.n === 'botto') return vBotto(S);
   return `${S.round ? fuse(S, 1) : ''}${P.n === 'passo' ? stage(S, S.steps[P.i]) : ''}<h2 class="c" style="font-size:52px">${esc(h || '')}</h2>${S.round && P.n !== 'passo' ? house(S) : ''}`;
 }
 
@@ -167,6 +197,16 @@ const bag = itemsUI({ lang: () => lang, root: document.body, state: () => net?.S
 const orch = musicUI({ lang: () => lang, net: () => net, me: () => (tv ? '' : pid), audio: () => ac, sound: () => sound, before: document.querySelector('#sheet') });
 /* ---------- ciclo di disegno ---------- */
 let lastKey = '';
+// Rumori e cambi di scena agganciati all'orologio comune, non a quando arriva il messaggio
+let timers = [];
+function pasticcio(S) {
+  timers.forEach(clearTimeout); timers = []; const P = S.phase, at = (ms, f) => { const w = P.at + ms - net.now(); if (w > -400) timers.push(setTimeout(() => { if (net?.S?.phase.at === P.at) { f(); render(); } }, Math.max(0, w))); };
+  if (P.n === 'conto') { [200, 1200, 2200].forEach(t => at(t, () => play('tic'))); at(3200, () => play('via')); }
+  if (P.n === 'passo') { const b = bam(S.steps[P.i]); at(1100, () => { play(b[0]); buzz(b[0] === 'crash' || b[0] === 'sbonk' ? [90, 40, 90] : 35); }); }
+  if (P.n === 'fermo') { at(0, () => play('clic')); const d = S.result.after - S.result.before; at(2300, () => play(d < -1 ? 'giu' : 'su')); }
+  if (P.n === 'esito' && P.t === 'processo') { at(0, () => play('rullo')); at(2300, () => { play(P.ok ? 'tada' : 'giu'); buzz(P.ok ? [60, 40, 160] : 80); }); }
+  if (P.n === 'esito' && P.t === 'bottone') at(0, () => play(P.hit.length ? 'giu' : 'su'));
+}
 function render() { document.documentElement.lang = lang; draw(); try { bag.render(); } catch (e) { console.error(e); } }
 function draw() {
   if (!net) { document.body.className = me.role && L.scr === 'join' ? me.role : ''; paint(app, L.scr === 'join' ? vJoin() : vHome()); paint($('#sheet'), L.sheet === 'rules' ? vRules() : ''); return; }
@@ -174,9 +214,9 @@ function draw() {
   if (!S || (!p && !tv)) { document.body.className = ''; paint(app, `<h2>${_('Busso alla porta…', 'Knocking…')}</h2><p class="wait">${!net.online() ? _('Cerco la linea.', 'Looking for a line.') : S ? _('Mi siedo a tavola.', 'Taking a seat.') : _('Aspetto che qualcuno apra.', 'Waiting for someone to open.')}</p>${Date.now() - net.born > 12000 ? `<div class="card adu">${net.online() ? _('Nessuno risponde. Controlla il codice, e che un telefono già in partita abbia lo schermo acceso.', 'No answer. Check the code, and that a phone already in the game has its screen on.') : _('Non riesco a collegarmi. Prova con i dati mobili al posto del Wi-Fi.', 'Can\'t connect. Try mobile data instead of Wi-Fi.')}</div><button class="lnk" data-a="leave">${_('Torna all\'inizio', 'Back to start')}</button>` : ''}`); return; }
   if (p?.gone) { leave(); return; }
   const key = phaseKey(S) + S.game;
-  if (key !== lastKey) { const first = !lastKey; lastKey = key; L = { sheet: S.phase.n === 'lobby' ? false : L.sheet }; if (['bottone', 'bottone_pre'].includes(S.phase.n)) L.sheet = false; scrollTo(0, 0); if (!first) { (SND[S.phase.n] || (() => {}))(); if (['evento', 'mosse', 'processo', 'botto'].includes(S.phase.n)) buzz(60); } }
+  if (key !== lastKey) { const first = !lastKey; lastKey = key; L = { sheet: S.phase.n === 'lobby' ? false : L.sheet }; if (['bottone', 'bottone_pre'].includes(S.phase.n)) L.sheet = false; scrollTo(0, 0); if (!first) { (SND[S.phase.n] || (() => {}))(); pasticcio(S); if (['evento', 'mosse', 'processo', 'botto', 'conto'].includes(S.phase.n)) buzz(60); } }
   document.body.className = (tv ? 'tv ' : '') + (net.solo ? 'solo ' : '') + (S.phase.n === 'lobby' || tv ? '' : p.role + ' f-' + S.phase.n);
-  let h = tv ? vTv(S) : `<section class="col grow" data-k="${key}">${S.round && !['bottone', 'bottone_pre', 'botto', 'finale'].includes(S.phase.n) ? top(S, p) : ''}${VIEWS[S.phase.n](S, p)}</section>${net.solo && S.phase.n !== 'bottone' ? vSeats(S) : ''}`;
+  let h = tv ? vTv(S) : `<section class="col grow" data-k="${key}">${S.round && !['bottone', 'bottone_pre', 'botto', 'finale', 'conto', 'fermo'].includes(S.phase.n) ? top(S, p) : ''}${VIEWS[S.phase.n](S, p)}</section>${net.solo && S.phase.n !== 'bottone' ? vSeats(S) : ''}`;
   if (S.pause) h += `<div class="pausa" data-k="pausa"><div class="big">🍽️</div><h2>${_('Si mangia.', 'Dinner time.')}</h2><p>${esc(S.pause.by)} ${_('ha fermato il tempo.', 'stopped the clock.')}</p>${tv ? '' : btn('resume', _('Riprendiamo', 'Back to it'))}</div>`;
   paint(app, h); paint($('#sheet'), L.sheet === 'rules' ? vRules() : L.sheet === 'custom' && S.phase.n === 'lobby' ? vCustom(S) : L.sheet === 'opz' && S.phase.n === 'lobby' ? vOpz(S) : L.sheet && !['custom', 'opz'].includes(L.sheet) && p ? vSheet(S, p) : ''); clock();
   for (const f of S.feed) if (f.id > feedSeen) { if (feedSeen) toast(tx(f.t)); feedSeen = f.id; } if (!feedSeen) feedSeen = 1;
@@ -239,4 +279,4 @@ addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperC
 const hash = location.hash.slice(1).toUpperCase();
 if (/^[A-Z]{6}$/.test(hash)) { L = { scr: 'join', code: hash }; if (store.get('ntn-room') === hash && me.name && store.get('ntn-role')) { me.role = store.get('ntn-role'); connect(hash); } }
 render();
-if (local) window.__ntn = { orch, get net() { return net; }, get L() { return L; } };
+if (local) window.__ntn = { orch, FX, BAM, wakeAudio, get ac() { return ac; }, get net() { return net; }, get L() { return L; } };
