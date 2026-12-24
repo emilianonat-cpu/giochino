@@ -1,11 +1,11 @@
-import { Net, newState, newCode, uid } from './net.js?v=8';
-import { Solo } from './solo.js?v=8';
-import { waiting, phaseKey, actives, present, roomOf, placeTitle, secretText, roleOf, traitor, LENGTHS } from './engine.js?v=8';
-import { ABIL, MOODS } from './ruoli.js?v=8';
-import { ROOMS, PLACES, STATES, PROMPTS, DISASTERS, LURES } from './content.js?v=8';
-import { nm, cap } from './grammar.js?v=8';
-import { musicUI } from './musica.js?v=8';
-import { itemsUI } from './camera.js?v=8';
+import { Net, newState, newCode, uid } from './net.js?v=9';
+import { Solo } from './solo.js?v=9';
+import { waiting, phaseKey, actives, present, roomOf, placeTitle, secretText, roleOf, traitor, LENGTHS } from './engine.js?v=9';
+import { ABIL, MOODS } from './ruoli.js?v=9';
+import { ROOMS, PLACES, STATES, PROMPTS, DISASTERS, LURES } from './content.js?v=9';
+import { nm, cap } from './grammar.js?v=9';
+import { musicUI, traduci } from './musica.js?v=9';
+import { itemsUI } from './camera.js?v=9';
 
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -76,7 +76,7 @@ function vHome() {
 const vRules = () => `<div class="in"><div class="row"><h2 class="grow">${_('In breve', 'In short')}</h2><button class="chip em" data-a="closesheet" aria-label="${_('Chiudi', 'Close')}">✕</button></div>
   ${[['💣', _('I bambini bruciano la miccia. Gli adulti la salvano.', 'Kids burn the fuse. Adults save it.')], ['🃏', _('Ogni turno giochi una carta, di nascosto.', 'Each round you play one card, in secret.')], ['👉', _('Poi si accusa: chi è stato?', 'Then you accuse: who did it?')], ['🤫', _('Hai una missione segreta. A volte è tradire.', 'You have a secret mission. Sometimes it\'s betrayal.')], ['📷', _('Le foto danno poteri. 🔴 brucia, 🔵 salva.', 'Photos give powers. 🔴 burns, 🔵 saves.')]].map(([e, t]) => `<div class="vig"><i>${e}</i><p>${t}</p></div>`).join('')}${btn('closesheet', _('Capito', 'Got it'), 'red')}</div>`;
 function vJoin() {
-  return `<h2 class="c">${_('Come ti chiami?', 'What\'s your name?')}</h2><input type="text" id="name" maxlength="14" autocomplete="off" aria-label="${_('Nome', 'Name')}" placeholder="${_('Nome', 'Name')}" value="${esc(me.name)}">${L.err ? `<p class="net">${esc(tx(L.err))}</p>` : ''}
+  return `${langs()}<h2 class="c">${_('Come ti chiami?', 'What\'s your name?')}</h2><input type="text" id="name" maxlength="14" autocomplete="off" aria-label="${_('Nome', 'Name')}" placeholder="${_('Nome', 'Name')}" value="${esc(me.name)}">${L.err ? `<p class="net">${esc(tx(L.err))}</p>` : ''}
   <h2 class="c">${_('Chi sei?', 'Who are you?')}</h2><div class="sides">
   <button class="side b" data-a="go" data-v="bambino"><i>😈</i><b>${_('Bambino', 'Kid')}</b>${_('Fai saltare tutto', 'Blow it all up')}</button>
   <button class="side a" data-a="go" data-v="adulto"><i>🧹</i><b>${_('Adulto', 'Adult')}</b>${_('Salva la cena', 'Save dinner')}</button></div>
@@ -207,7 +207,7 @@ function pasticcio(S) {
   if (P.n === 'esito' && P.t === 'processo') { at(0, () => play('rullo')); at(2300, () => { play(P.ok ? 'tada' : 'giu'); buzz(P.ok ? [60, 40, 160] : 80); }); }
   if (P.n === 'esito' && P.t === 'bottone') at(0, () => play(P.hit.length ? 'giu' : 'su'));
 }
-function render() { document.documentElement.lang = lang; draw(); try { bag.render(); } catch (e) { console.error(e); } }
+function render() { document.documentElement.lang = lang; draw(); try { bag.render(); traduci(lang); } catch (e) { console.error(e); } }
 function draw() {
   if (!net) { document.body.className = me.role && L.scr === 'join' ? me.role : ''; paint(app, L.scr === 'join' ? vJoin() : vHome()); paint($('#sheet'), L.sheet === 'rules' ? vRules() : ''); return; }
   const S = net.S, p = S?.players[pid];

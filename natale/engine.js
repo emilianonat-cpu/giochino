@@ -1,9 +1,9 @@
 // Motore del gioco. Un turno: guaio in corso, una carta a testa, reazione a catena, "chi è stato?". Tutto lo stato è un oggetto JSON.
-import { makeName, T, lowT, nm, cap, clean } from './grammar.js?v=8';
-import { ROOMS, PLACES, TRAITS, STATES, POWERS, CARDS, FACES, EFFECTS, PROMPTS, DISASTERS, PENANCE, EXCUSES } from './content.js?v=8';
-import { ROLES_X, ABIL, MOODS, TROUBLE, moodRoles, adultRoles } from './ruoli.js?v=8';
-import { RULES, odd } from './rules.js?v=8';
-import { addItem, playItem, applyItems, roundItems, resetItems, pts } from './items.js?v=8';
+import { makeName, T, lowT, nm, cap, clean } from './grammar.js?v=9';
+import { ROOMS, PLACES, TRAITS, STATES, POWERS, CARDS, FACES, EFFECTS, PROMPTS, DISASTERS, PENANCE, EXCUSES } from './content.js?v=9';
+import { ROLES_X, ABIL, MOODS, TROUBLE, moodRoles, adultRoles } from './ruoli.js?v=9';
+import { RULES, odd } from './rules.js?v=9';
+import { addItem, playItem, applyItems, roundItems, resetItems, pts } from './items.js?v=9';
 
 export const VERSION = 2;
 const DUR = { inventa: 60, evento: 6, mosse: 45, conto: 4, passo: 5.5, fermo: 8, processo: 45, bottone_pre: 8, bottone: 18, esito: 14, botto: 6 };

@@ -1,5 +1,5 @@
 // Orchestra di telefoni: ogni telefono suona una parte diversa della stessa musichetta, sullo stesso orologio. Il dito prende il controllo dello strumento.
-import { SONGS, PARTS, INST, IDS, part, tune, ladder, hz, bus, playNote } from './suoni.js?v=8';
+import { SONGS, PARTS, INST, IDS, part, tune, ladder, hz, bus, playNote } from './suoni.js?v=9';
 export const canPlay = S => !!S && !S.noMus && !S.pause && !!SONGS[S.phase.n];
 // Posizione nella canzone: dipende solo dallo stato condiviso, quindi è uguale su tutti i telefoni
 export function songAt(S) { const g = SONGS[S.phase.n], q = 60000 / g.bpm; return { ...g, q, t0: S.phase.at ? S.phase.at + 900 : 0, len: g.s.length }; }
@@ -41,6 +41,12 @@ const CSS = `.mu-bar{position:sticky;z-index:6;max-width:560px;margin:0 auto;pad
 .mu-pad small{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:400 17px var(--dis,system-ui);color:var(--ink,#1f1828);pointer-events:none}
 .mu-pad.on small{display:none}.mu [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.mu-pop{animation:none}}`;
+// Testi del foglio musica nelle due lingue: si scambiano sul posto, senza ricostruire nulla
+const DUE = [['Suona!', 'Play!'], ['Suona il tuo strumento', 'Play your instrument'], ['Tieni premuto e scivola', 'Hold and slide'], ['Tieni premuto e scivola per suonare', 'Hold and slide to play'], ['Tonalità più bassa per tutti', 'Lower key for everyone'], ['Tonalità più alta per tutti', 'Higher key for everyone'], ['Umore per tutti', 'Mood for everyone'], ['Il mio telefono suona', 'My phone plays'], ['⏱️ Sei fuori tempo?', '⏱️ Out of sync?'], ['Anticipa', 'Earlier'], ['Ritarda', 'Later'], ['Chiudi', 'Close'], ['Tu', 'You'], ['Tutti', 'All'], ['Voce grossa', 'Deep voice'], ['Voce normale', 'Normal voice'], ['Voce da elio', 'Helium voice'], ['Accendi la musica per tutti', 'Music on for everyone'], ['Spegni la musica per tutti', 'Music off for everyone']];
+export function traduci(l) {
+  const D = new Map(DUE.map(p => (l === 'en' ? p : [p[1], p[0]])));
+  document.querySelectorAll('.mu, .mu *').forEach(n => { const a = D.get(n.getAttribute('aria-label')); if (a) n.setAttribute('aria-label', a); if (n.childNodes.length === 1 && n.firstChild.nodeType === 3) { const t = D.get(n.firstChild.data); if (t) n.firstChild.data = t; } });
+}
 const mk = (t, a = {}, ...c) => { const n = document.createElement(t); for (const k in a) n.setAttribute(k, a[k]); n.append(...c); return n; };
 const rd = k => { try { return localStorage.getItem(k); } catch { return null; } }, wr = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
@@ -67,7 +73,7 @@ export function musicUI({ net, me, audio, sound, before }) {
   function ui() {
     const N = net(), S = N?.S, id = me(), p = S?.players[id], can = canPlay(S) && !!p && !p.gone && sound(), boss = p && (id === S.host || id === S.owner);
     bar.hidden = !p || p.gone || !(can || (boss && S.noMus && SONGS[S.phase.n])); bar.style.display = bar.hidden ? 'none' : ''; go.hidden = !can || open; go.style.display = go.hidden ? 'none' : '';
-    const show = boss && S.phase.n === 'lobby' || S?.noMus; offB.style.display = show ? '' : 'none'; offB.textContent = S?.noMus ? '🔇' : '🎵'; offB.setAttribute('aria-label', S?.noMus ? 'Accendi la musica per tutti' : 'Spegni la musica per tutti');
+    const show = boss && S.phase.n === 'lobby' || S?.noMus; offB.style.display = show ? '' : 'none'; offB.textContent = S?.noMus ? '🔇' : '🎵'; offB.setAttribute('aria-label', DUE[S?.noMus ? 17 : 18][document.documentElement.lang === 'en' ? 1 : 0]);
     if (!can) { open = false; fin = null; } sheet.hidden = !open; if (!can) return;
     bar.style.bottom = ([...document.querySelectorAll('.of-bar')].reduce((a, n) => a + n.offsetHeight, 0)) + 'px';
     goT.style.display = ['lobby', 'finale'].includes(S.phase.n) ? '' : 'none'; const c = cur(); btnI.textContent = INST[c][0]; face.textContent = puff ? '😮‍💨' : INST[c][0]; pick.forEach((b, i) => b.setAttribute('aria-pressed', IDS[i] === c)); voc.forEach(b => b.setAttribute('aria-pressed', b.o === oct));

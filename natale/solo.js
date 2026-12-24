@@ -1,6 +1,6 @@
 // Prova da soli: stesso motore della partita vera, ma gli altri giocatori sono simulati su questo telefono. Niente rete.
-import { act, tick, newState, phaseKey, waiting } from './engine.js?v=8';
-import { MOODS } from './ruoli.js?v=8';
+import { act, tick, newState, phaseKey, waiting } from './engine.js?v=9';
+import { MOODS } from './ruoli.js?v=9';
 const pk = a => a[Math.floor(Math.random() * a.length)];
 const CAST = [['p-leo', 'Leo', 'bambino', '🐻'], ['p-zia', 'Zia Pina', 'adulto', '🐸'], ['p-mia', 'Mia', 'bambino', '🦄'], ['p-ugo', 'Ugo', 'adulto', '🧀']];
 
