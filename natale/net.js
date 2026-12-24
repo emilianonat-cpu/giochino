@@ -1,7 +1,7 @@
 // Sincronizzazione senza server: ogni telefono parla con più broker MQTT pubblici insieme, i messaggi
 // sono cifrati con una chiave ricavata dal codice stanza. Un telefono fa da arbitro; se sparisce, un altro continua.
-import { act, tick, actives, newState } from './engine.js?v=3';
-const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+import { act, tick, actives, newState } from './engine.js?v=4';
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 const HOST_LOST = 9000, OFF_AFTER = 22000;
 const enc = new TextEncoder(), dec = new TextDecoder();
 export const uid = (n = 10) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -14,6 +14,8 @@ export class Net {
   }
   now() { return Date.now() + this.off; }
   online() { return this.links.filter(l => l.up()).length; }
+  // Un servizio funziona davvero solo se ci restituisce i nostri stessi messaggi: si verifica anche con un telefono solo
+  proven() { return this.links.filter(l => l.up() && Date.now() - (l.echo || 0) < 12000).length; }
   async start(create) {
     const base = await crypto.subtle.importKey('raw', enc.encode('non-toccare-' + this.code), 'PBKDF2', false, ['deriveBits']);
     const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('natale-2026'), iterations: 60000, hash: 'SHA-256' }, base, 384));
@@ -30,8 +32,8 @@ export class Net {
   addMqtt(url) {
     const c = mqtt.connect(url, { clientId: 'ntn_' + uid(12), keepalive: 20, reconnectPeriod: 2500, connectTimeout: 9000, clean: true, queueQoSZero: false });
     c.on('connect', () => { c.subscribe(this.topic, () => this.hello()); this.onChange(); }); c.on('close', () => this.onChange()); c.on('error', () => {});
-    c.on('message', (_, b) => this.recv(new Uint8Array(b)));
-    this.links.push({ up: () => c.connected, pub: b => c.connected && c.publish(this.topic, b), wake: () => { if (!c.connected) c.reconnect(); }, close: () => c.end(true) });
+    const l = { up: () => c.connected, pub: b => c.connected && c.publish(this.topic, b), wake: () => { if (!c.connected) c.reconnect(); }, close: () => c.end(true) };
+    c.on('message', (_, b) => this.recv(new Uint8Array(b), l)); this.links.push(l);
   }
   async send(m) {
     if (!this.key || this.dead) return; m.i = uid(8); this.remember(m.i);
@@ -39,8 +41,9 @@ export class Net {
     const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); this.links.forEach(l => { try { l.pub(out); } catch {} });
   }
   remember(i) { this.seen.add(i); if (this.seen.size > 600) this.seen.delete(this.seen.values().next().value); }
-  async recv(b) {
+  async recv(b, l) {
     let m; try { m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, this.key, b.slice(12)))); } catch { return; }
+    if (l && m.p === this.pid) l.echo = Date.now();
     if (this.dead || this.seen.has(m.i)) return; this.remember(m.i);
     if (m.p) this.last[m.p] = Date.now();
     if (m.k === 'T') { this.onTime?.(m); return; }

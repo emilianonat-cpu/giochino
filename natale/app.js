@@ -1,9 +1,9 @@
-import { Net, newState, newCode, uid } from './net.js?v=3';
-import { waiting, phaseKey, actives, present, visible, usable, roomOf, placeTitle, secretText, powerOf } from './engine.js?v=3';
-import { ROOMS, PLACES, TRAITS, STATES, FIXES, EFFECTS, PROMPTS, DISASTERS, LURES, MAGIC, MAGIC_EM, MAGIC_EX } from './content.js?v=3';
-import { T, nm, cap } from './grammar.js?v=3';
-import { musicUI } from './musica.js?v=3';
-import { itemsUI } from './camera.js?v=3';
+import { Net, newState, newCode, uid } from './net.js?v=4';
+import { waiting, phaseKey, actives, present, visible, usable, roomOf, placeTitle, secretText, powerOf } from './engine.js?v=4';
+import { ROOMS, PLACES, TRAITS, STATES, FIXES, EFFECTS, PROMPTS, DISASTERS, LURES, MAGIC, MAGIC_EM, MAGIC_EX } from './content.js?v=4';
+import { T, nm, cap } from './grammar.js?v=4';
+import { musicUI } from './musica.js?v=4';
+import { itemsUI } from './camera.js?v=4';
 
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -73,7 +73,7 @@ let qrC = {}; function qr() { const u = link(); if (!qrC[u]) { const c = qrcode(
 function vLobby(S, p) {
   const boss = isBoss(S), ps = present(S), li = r => ps.filter(x => x.role === r).map(x => `<li>${x.av} ${esc(x.name)}${x.off ? ' 💤' : ''}</li>`).join('') || '<li class="mut">nessuno…</li>', v = {}; Object.values(S.votes).forEach(k => v[k] = (v[k] || 0) + 1);
   const k = ps.filter(x => x.role === 'bambino').length, tile = (id, e, t) => `<button class="place" data-a="place" data-v="${id}" aria-pressed="${!!p && S.votes[p.id] === id}"><i>${e}</i>${esc(t)}<small>${'❤️'.repeat(Math.min(4, v[id] || 0))}</small></button>`;
-  return `<h2 class="c">Inquadrate e sedetevi</h2>${qr()}<div class="code" aria-label="Codice stanza">${net.code}</div>${tv ? '' : btn('share', 'Manda il link', 'alt')}
+  return `<h2 class="c">Inquadrate e sedetevi</h2>${qr()}<div class="code" aria-label="Codice stanza">${net.code}</div><p class="c sm" id="linea">${net.proven() ? '🟢 Linea provata: potete entrare' : Date.now() - net.born < 9000 ? '🟡 Provo la linea…' : '🔴 La linea non risponde. Prova con i dati mobili.'}</p>${tv ? '' : btn('share', 'Manda il link', 'alt')}
   <div class="guests"><div class="gb"><h3>🦸 Bambini</h3><ul>${li('bambino')}</ul></div><div class="ga"><h3>🧹 Adulti</h3><ul>${li('adulto')}</ul></div></div>
   ${tv ? '' : `<button class="lnk" data-a="flip">${p.role === 'bambino' ? '🧹 Passo con gli adulti' : '🦸 Passo con i bambini'}</button>`}
   <h3>Dove si va stasera?</h3><div class="places">${Object.entries(PLACES).map(([id, o]) => tile(id, o.e, o.t)).join('')}${S.custom ? tile('mio', '✨', S.custom.t) : ''}<button class="place new" data-a="custom"><i>✏️</i>${S.custom ? 'Cambiatelo' : 'Inventatelo voi'}</button></div>
@@ -232,7 +232,7 @@ function draw() {
   for (const f of S.feed) if (f.id > feedSeen) { if (feedSeen) toast(f.t); feedSeen = f.id; } if (!feedSeen) feedSeen = 1;
 }
 function clock() { const S = net?.S, b = $('#tbar'); if (!S || !b) return; const P = S.phase, left = S.pause ? S.pause.left : P.end - net.now(); b.style.transform = `scaleX(${Math.max(0, Math.min(1, left / (P.end - P.at)))})`; }
-setInterval(() => { clock(); if (net && (!net.S || net.S.phase.n === 'bottone' || !net.S.players[pid])) render(); if (net) toastNet(); }, 400);
+setInterval(() => { clock(); if (net && (!net.S || ['bottone', 'lobby'].includes(net.S.phase.n) || !net.S.players[pid])) render(); if (net) toastNet(); }, 400);
 let wasOff = 0; function toastNet() { const o = net.online(); if (!!o !== !wasOff) { wasOff = !o; render(); } }
 function toast(t) { const d = document.createElement('div'); d.textContent = t; $('#toast').append(d); setTimeout(() => d.remove(), 5000); }
 
