@@ -1,7 +1,7 @@
 // Fotocamera, mano da 3 e uso dei poteri. Autonomo: stile incluso, nessuna dipendenza dall'interfaccia del gioco.
 // const ui = itemsUI({ root, state: () => S, me: () => mioId, send: a => ..., room: r => 'in cucina', lang: () => 'it' }); ui.render() a ogni nuovo stato.
-import { CATS, COLS, HAND, resolvePower, checkAdd, checkPlay, targets } from './items.js?v=7';
-import { dominantColor } from './color.js?v=7';
+import { CATS, COLS, HAND, resolvePower, checkAdd, checkPlay, targets } from './items.js?v=8';
+import { dominantColor } from './color.js?v=8';
 
 // Ogni testo è una coppia [italiano, inglese]
 const CAT = { soft: ['🧸', ['Morbido', 'Soft']], hard: ['🪨', ['Duro', 'Hard']], kitchen: ['🍳', ['Cucina', 'Kitchen']], tech: ['🎮', ['Tasti', 'Gadget']], nature: ['🌿', ['Natura', 'Nature']], mystery: ['❓', ['Boh', 'No idea']] };

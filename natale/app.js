@@ -1,11 +1,11 @@
-import { Net, newState, newCode, uid } from './net.js?v=7';
-import { Solo } from './solo.js?v=7';
-import { waiting, phaseKey, actives, present, roomOf, placeTitle, secretText, roleOf, traitor, LENGTHS } from './engine.js?v=7';
-import { ABIL, MOODS } from './ruoli.js?v=7';
-import { ROOMS, PLACES, STATES, PROMPTS, DISASTERS, LURES } from './content.js?v=7';
-import { nm, cap } from './grammar.js?v=7';
-import { musicUI } from './musica.js?v=7';
-import { itemsUI } from './camera.js?v=7';
+import { Net, newState, newCode, uid } from './net.js?v=8';
+import { Solo } from './solo.js?v=8';
+import { waiting, phaseKey, actives, present, roomOf, placeTitle, secretText, roleOf, traitor, LENGTHS } from './engine.js?v=8';
+import { ABIL, MOODS } from './ruoli.js?v=8';
+import { ROOMS, PLACES, STATES, PROMPTS, DISASTERS, LURES } from './content.js?v=8';
+import { nm, cap } from './grammar.js?v=8';
+import { musicUI } from './musica.js?v=8';
+import { itemsUI } from './camera.js?v=8';
 
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -44,7 +44,7 @@ let ac; const wakeAudio = () => { try { ac ||= new (window.AudioContext || windo
 function beep(seq, type = 'triangle', v = .12) { if (!sound || !ac) return; let t = ac.currentTime; for (const [f, d] of seq) { if (f) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } t += d * .8; } }
 // Rumori del pasticcio: onde che scivolano e soffi di rumore, niente file
 let nz; const noise = () => { if (!nz) { nz = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nz; };
-const slide = (t, f, g, d, ty = 'triangle', v = .16) => { const o = ac.createOscillator(), a = ac.createGain(), T0 = ac.currentTime + t; o.type = ty; o.frequency.setValueAtTime(f, T0); o.frequency.exponentialRampToValueAtTime(g, T0 + d); a.gain.setValueAtTime(.0001, T0); a.gain.linearRampToValueAtTime(v, T0 + .012); a.gain.exponentialRampToValueAtTime(.001, T0 + d); o.connect(a).connect(ac.destination); o.start(T0); o.stop(T0 + d + .02); };
+const slide = (t, f, g, d, ty = 'triangle', v = .16) => { const o = ac.createOscillator(), a = ac.createGain(), T0 = ac.currentTime + t; o.type = ty; o.frequency.setValueAtTime(f, T0); o.frequency.exponentialRampToValueAtTime(g, T0 + d); a.gain.setValueAtTime(.0001, T0); a.gain.linearRampToValueAtTime(Math.min(.4, v * 1.8), T0 + .012); a.gain.exponentialRampToValueAtTime(.001, T0 + d); o.connect(a).connect(ac.destination); o.start(T0); o.stop(T0 + d + .02); };
 const hiss = (t, d, f = 1200, v = .3, ty = 'lowpass', g = f) => { const s = ac.createBufferSource(), q = ac.createBiquadFilter(), a = ac.createGain(), T0 = ac.currentTime + t; s.buffer = noise(); s.loop = true; q.type = ty; q.frequency.setValueAtTime(f, T0); q.frequency.exponentialRampToValueAtTime(g, T0 + d); a.gain.setValueAtTime(v, T0); a.gain.exponentialRampToValueAtTime(.001, T0 + d); s.connect(q).connect(a).connect(ac.destination); s.start(T0); s.stop(T0 + d); };
 const FX = {
   crash: () => { hiss(0, .5, 5000, .5, 'lowpass', 400); slide(0, 190, 45, .4, 'square', .16); [0, .16, .27, .4].forEach((t, i) => slide(t + .1, 2300 - i * 330, 1500 - i * 200, .09, 'triangle', .1)); }, sbonk: () => { slide(0, 900, 160, .45, 'sine', .14); hiss(.45, .18, 900, .5); slide(.45, 160, 60, .25, 'square', .2); slide(.75, 700, 640, .5, 'sine', .08); },
@@ -52,7 +52,7 @@ const FX = {
   boing: () => { [0, .17, .31, .42].forEach((t, i) => slide(t, 170 + i * 60, 460 + i * 90, .16, 'triangle', .2 - i * .03)); }, gnam: () => { [0, .2, .4].forEach(t => { hiss(t, .1, 1700, .4); slide(t, 210, 110, .1, 'square', .1); }); slide(.8, 130, 62, .55, 'sawtooth', .17); }, balla: () => { [262, 330, 392, 330, 262].forEach((f, i) => slide(i * .15, f, f * .98, .12, 'square', .09)); [0, .3, .6].forEach(t => hiss(t, .06, 6000, .22, 'highpass')); },
   gelo: () => { [2093, 1760, 1568, 1319, 1047, 880].forEach((f, i) => slide(i * .09, f, f * .99, .28, 'sine', .11)); }, molle: () => { slide(0, 520, 70, .95, 'sine', .2); [.3, .55, .8].forEach(t => slide(t, 200, 330, .08, 'sine', .1)); }, russa: () => { slide(0, 72, 105, .55, 'sawtooth', .15); slide(.62, 950, 480, .5, 'sine', .08); }, zap: () => { for (let i = 0; i < 6; i++) slide(i * .06, 1700 - i * 100, 260, .05, 'sawtooth', .1); }, fuoco: () => { hiss(0, .9, 2600, .35, 'bandpass', 600); [.1, .32, .5, .7].forEach(t => hiss(t, .04, 5000, .4, 'highpass')); },
   colla: () => { slide(0, 230, 560, .3, 'sine', .2); hiss(.3, .05, 1300, .5); slide(.4, 560, 190, .3, 'sine', .14); }, amore: () => { slide(0, 440, 880, .4, 'sine', .15); slide(.45, 1400, 2300, .09, 'sine', .16); }, porta: () => { slide(0, 250, 390, .4, 'sawtooth', .04); hiss(.45, .22, 500, .7); slide(.45, 110, 48, .25, 'square', .22); }, shh: () => hiss(0, .75, 4200, .22, 'bandpass'), tlac: () => { hiss(0, .05, 2600, .4); hiss(.13, .05, 3400, .4); slide(.26, 784, 784, .1); slide(.38, 1047, 1047, .3); }, pop: () => slide(0, 300, 1250, .1, 'sine', .25), sveglia: () => { for (let i = 0; i < 8; i++) slide(i * .07, i % 2 ? 1250 : 1560, i % 2 ? 1250 : 1560, .06, 'square', .08); },
-  tic: () => slide(0, 660, 640, .13, 'square', .11), via: () => { slide(0, 990, 990, .35, 'square', .13); hiss(0, .3, 3000, .2, 'highpass'); }, clic: () => { hiss(0, .05, 3500, .5, 'highpass'); hiss(.1, .09, 2200, .4); }, giu: () => { [311, 294, 277].forEach((f, i) => slide(i * .3, f, f * .97, .26, 'sawtooth', .1)); slide(.9, 262, 205, .95, 'sawtooth', .12); }, su: () => [523, 659, 784, 1047].forEach((f, i) => slide(i * .11, f, f, i === 3 ? .5 : .12, 'triangle', .16)), rullo: () => { for (let i = 0; i < 26; i++) hiss(i * .08, .06, 1100, .1 + i * .012); }, tada: () => { [523, 659, 784].forEach(f => slide(0, f, f, .16, 'square', .06)); [698, 880, 1047].forEach(f => slide(.2, f, f, .8, 'square', .06)); hiss(.2, .6, 6000, .16, 'highpass'); },
+  tic: () => slide(0, 660, 640, .13, 'square', .11), via: () => { slide(0, 990, 990, .35, 'square', .13); hiss(0, .3, 3000, .2, 'highpass'); }, clic: () => { hiss(0, .05, 3500, .5, 'highpass'); hiss(.1, .09, 2200, .4); }, giu: () => { [311, 294, 277].forEach((f, i) => slide(i * .3, f, f * .97, .26, 'sawtooth', .1)); slide(.9, 262, 205, .95, 'sawtooth', .12); }, su: () => [523, 659, 784, 1047].forEach((f, i) => slide(i * .11, f, f, i === 3 ? .5 : .12, 'triangle', .16)), rullo: () => { for (let i = 0; i < 26; i++) hiss(i * .08, .06, 1100, .35 + i * .02); }, tada: () => { [523, 659, 784].forEach(f => slide(0, f, f, .16, 'square', .06)); [698, 880, 1047].forEach(f => slide(.2, f, f, .8, 'square', .06)); hiss(.2, .6, 6000, .16, 'highpass'); },
 };
 const play = n => { if (sound && ac && FX[n]) try { FX[n](); } catch {} };
 // Gesto o regola → [rumore, parola da fumetto]: si capisce anche con il telefono muto

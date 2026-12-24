@@ -1,6 +1,6 @@
 // Sincronizzazione senza server: ogni telefono parla con più broker MQTT pubblici insieme, i messaggi
 // sono cifrati con una chiave ricavata dal codice stanza. Un telefono fa da arbitro; se sparisce, un altro continua.
-import { act, tick, actives, newState } from './engine.js?v=7';
+import { act, tick, actives, newState } from './engine.js?v=8';
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 const HOST_LOST = 9000, OFF_AFTER = 22000;
 const enc = new TextEncoder(), dec = new TextDecoder();
