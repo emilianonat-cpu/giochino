@@ -1,7 +1,7 @@
-import { parseName, T, nm, cap, clean } from './grammar.js?v=4';
-import { ROOMS, PLACES, TRAITS, POWERS, FIXES, EFFECTS, PROMPTS, DISASTERS, EVENTS, MISSION_ST, TABLE, PENANCE, EXCUSES, MAGIC, MAGIC_EM, MAGIC_EX } from './content.js?v=4';
-import { RULES, odd } from './rules.js?v=4';
-import { addItem, playItem, applyItems, roundItems, resetItems, pts } from './items.js?v=4';
+import { parseName, T, nm, cap, clean } from './grammar.js?v=5';
+import { ROOMS, PLACES, TRAITS, POWERS, FIXES, EFFECTS, PROMPTS, DISASTERS, EVENTS, MISSION_ST, TABLE, PENANCE, EXCUSES, MAGIC, MAGIC_EM, MAGIC_EX } from './content.js?v=5';
+import { RULES, odd } from './rules.js?v=5';
+import { addItem, playItem, applyItems, roundItems, resetItems, pts } from './items.js?v=5';
 
 export const VERSION = 1;
 const DUR = { inventa: 100, evento: 32, mosse: 55, montaggio: 12, passo: 20, bilancio: 14, processo: 50, versioni: 60, bottone_pre: 11, bottone: 18, esito: 13 };

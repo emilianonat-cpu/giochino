@@ -1,9 +1,10 @@
-import { Net, newState, newCode, uid } from './net.js?v=4';
-import { waiting, phaseKey, actives, present, visible, usable, roomOf, placeTitle, secretText, powerOf } from './engine.js?v=4';
-import { ROOMS, PLACES, TRAITS, STATES, FIXES, EFFECTS, PROMPTS, DISASTERS, LURES, MAGIC, MAGIC_EM, MAGIC_EX } from './content.js?v=4';
-import { T, nm, cap } from './grammar.js?v=4';
-import { musicUI } from './musica.js?v=4';
-import { itemsUI } from './camera.js?v=4';
+import { Net, newState, newCode, uid } from './net.js?v=5';
+import { Solo } from './solo.js?v=5';
+import { waiting, phaseKey, actives, present, visible, usable, roomOf, placeTitle, secretText, powerOf } from './engine.js?v=5';
+import { ROOMS, PLACES, TRAITS, STATES, FIXES, EFFECTS, PROMPTS, DISASTERS, LURES, MAGIC, MAGIC_EM, MAGIC_EX } from './content.js?v=5';
+import { T, nm, cap } from './grammar.js?v=5';
+import { musicUI } from './musica.js?v=5';
+import { itemsUI } from './camera.js?v=5';
 
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -49,6 +50,7 @@ function vHome() {
   return `<div class="hero"><div class="thread"></div><button class="ball ${L.bop ? 'hit' : ''}" data-a="bop" data-k="b${bopN}">${bopN ? BOPS[(bopN - 1) % BOPS.length] : 'Ehi. Mani a posto.'}</button><h1 class="sign">NON<br>TOCCARE<br><b>NIENTE!</b></h1></div>
   <p class="c">🦸 I bambini hanno i superpoteri.<br>🧹 Gli adulti hanno una scopa.</p><div class="grow"></div>
   ${btn('create', 'Apri la casa', 'red')}
+  ${btn('solo', '🎮 Prova da solo', 'alt')}
   <form class="row" data-f="code"><input type="text" id="code" aria-label="Codice della stanza" placeholder="Hai un codice?" maxlength="6" autocomplete="off" autocapitalize="characters"><button class="btn alt" style="width:auto">Entra</button></form>
   <button class="lnk" data-a="rules">Come si gioca?</button>`;
 }
@@ -58,14 +60,14 @@ const vRules = () => `<div class="in"><div class="row"><h2 class="grow">Si gioca
   <div class="roles"><div class="role b" style="opacity:1"><i>🦸</i><b>Bambini</b><span class="sm">Compite la missione: 2 ⭐ a testa</span></div><div class="role a" style="opacity:1"><i>🧹</i><b>Adulti</b><span class="sm">Salvate il salvabile: 2 ⭐. Obiettivo segreto: 3 ⭐</span></div></div>
   <div class="vig"><i>☄️</i><p><b>Il tuo disastro</b>Lo lanci una volta sola. Scegli bene.</p></div><div class="vig"><i>📷</i><p><b>Foto</b>Fotografa un oggetto vero: diventa un potere.</p></div><div class="vig"><i>🏆</i><p><b>Chi vince?</b>Chi ha più ⭐. Ma se ❤️ Meraviglia e 🧾 Decoro restano alti, vincete tutti insieme!</p></div>${btn('closesheet', 'Capito!')}</div>`;
 function vJoin() {
-  return `<h2>${L.create ? 'Chi apre la casa?' : 'Entra. Piano.'}</h2>
-  <label for="name">Come ti chiamano a tavola?</label><input type="text" id="name" maxlength="14" autocomplete="off" placeholder="Nome (o «Nonna e Leo»)" value="${esc(me.name)}">
+  return `<h2>${L.solo ? 'Partita di prova' : L.create ? 'Chi apre la casa?' : 'Entra. Piano.'}</h2>
+  ${L.solo ? '<p class="c">Un solo telefono. Gli altri quattro li faccio io, e puoi passare da bambino ad adulto quando vuoi.</p>' : ''}<label for="name">Come ti chiamano a tavola?</label><input type="text" id="name" maxlength="14" autocomplete="off" placeholder="Nome (o «Nonna e Leo»)" value="${esc(me.name)}">
   <div class="chips" role="group" aria-label="Scegli una faccia">${AV.map(a => `<button class="chip em" data-a="av" data-v="${a}" aria-pressed="${me.av === a}">${a}</button>`).join('')}</div>
   <h3>Stasera sei…</h3><div class="roles">
   <button class="role b" data-a="role" data-v="bambino" aria-pressed="${me.role === 'bambino'}"><i>🦸</i><b>Bambino</b><span class="sm">Superpoteri! A qualsiasi età.</span></button>
   <button class="role a" data-a="role" data-v="adulto" aria-pressed="${me.role === 'adulto'}"><i>🧹</i><b>Adulto</b><span class="sm">Scopa, scuse e segreti.</span></button></div>
-  ${L.err ? `<p class="net">${esc(L.err)}</p>` : ''}<div class="grow"></div>${btn('enter', L.create ? 'Apri la casa' : 'Entra', 'red')}
-  ${L.create ? '' : '<button class="lnk" data-a="tv">Usa questo schermo come tabellone</button>'}`;
+  ${L.err ? `<p class="net">${esc(L.err)}</p>` : ''}<div class="grow"></div>${btn('enter', L.solo ? 'Comincia' : L.create ? 'Apri la casa' : 'Entra', 'red')}
+  ${L.create || L.solo ? '' : '<button class="lnk" data-a="tv">Usa questo schermo come tabellone</button>'}`;
 }
 const link = () => location.origin + location.pathname + (q.get('b') ? '?b=' + encodeURIComponent(q.get('b')) : '') + '#' + net.code;
 let qrC = {}; function qr() { const u = link(); if (!qrC[u]) { const c = qrcode(0, 'M'); c.addData(u); c.make(); qrC[u] = c.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } return `<div class="qr" role="img" aria-label="QR code per entrare nella stanza">${qrC[u]}</div>`; }
@@ -83,7 +85,7 @@ function vLobby(S, p) {
 const vCustom = S => `<div class="in"><div class="row"><h2 class="grow">Il vostro posto</h2><button class="chip em" data-a="closesheet" aria-label="Chiudi">✕</button></div><form class="col" data-f="custom"><input type="text" id="cname" maxlength="30" autocomplete="off" aria-label="Nome del posto" placeholder="Il sottomarino di zia Pina"><p>E sei stanze. Quelle vuote restano normali.</p>
   ${['la cucina', 'la pista da ballo', 'la sala delle torture', 'la piscina di gelatina', 'il tetto', 'il ripostiglio segreto'].map((x, i) => `<div class="row"><span style="font-size:27px">${['🍳', '🍽️', '🛋️', '🛁', '❄️', '🧥'][i]}</span><input type="text" class="cr" maxlength="26" autocomplete="off" aria-label="Stanza ${i + 1}" placeholder="${x}"></div>`).join('')}<button class="btn red">Si va qui!</button></form></div>`;
 /* ---------- pezzi comuni ---------- */
-const isBoss = S => pid === S.host || pid === S.owner;
+const isBoss = S => net?.solo || pid === S.host || pid === S.owner;
 const names = (S, ids) => ids.map(i => S.players[i]).filter(Boolean).map(p => esc(p.name)).join(' e ');
 const kid = p => p?.role === 'bambino';
 // Occhi a palla per tutti: qualunque emoji diventa un personaggio
@@ -150,8 +152,8 @@ const vMontaggio = S => `<h2 class="c">Intanto, qualcuno…</h2><div class="list
 function vPasso(S, p) {
   const s = S.steps[S.phase.i], k = kid(p), rd = s.rd.includes(pid), t = k ? s.k : s.a, first = s.rd[0] === pid;
   return `<div class="col" data-k="p${S.phase.i}">${stage(S, s)}<h2 class="c">${esc(s.h)}</h2>${s.cause ? `<p class="cause">⛓️ ${esc(s.cause)}</p>` : ''}
-  ${rd ? `<div class="read">📣 ${s.rd.length > 1 && !first ? `Leggi dopo ${names(S, [s.rd[0]])}!` : 'Leggi ad alta voce!'}</div>${voice(p, t)}${k ? say(t) : ''}` : `<p class="ears">👂 ${names(S, s.rd) || 'Silenzio…'}</p><details><summary>Non si sente</summary>${voice(p, t)}</details>`}</div>
-  <div class="grow"></div>${rd && !S.ready[pid] ? btn('ready', 'Letto!') : `<p class="wait">${waitTxt(S)}</p>`}${skip(S)}`;
+  ${rd ? `<div class="read">📣 ${s.rd.length > 1 && !first ? `Leggi dopo ${names(S, [s.rd[0]])}!` : 'Leggi ad alta voce!'}</div>${voice(p, t)}${k ? say(t) : ''}` : `<p class="ears">👂 ${names(S, s.rd) || 'Silenzio…'}</p><details ${net.solo ? 'open' : ''}><summary>Non si sente</summary>${voice(p, t)}</details>`}</div>
+  <div class="grow"></div>${(rd || net.solo) && !S.ready[pid] ? btn('ready', rd ? 'Letto!' : 'Avanti') : `<p class="wait">${waitTxt(S)}</p>`}${skip(S)}`;
 }
 // Teatrino: ogni regola del motore ha la sua animazione
 const ANIM = { corre: 'run', trascina: 'run2', segue: 'chase', puzza: 'flee', offeso: 'run', volavia: 'fly', mangia: 'eat', bis: 'pop', cade: 'fall', cadesu: 'drop', schiaccia: 'squash', incastro: 'grow', trenino: 'dance', danzarotta: 'dance', serenata: 'dance', spettegola: 'dance', nevicata: 'freeze', scivola: 'flee', scioglie: 'melt', dorme: 'sleep', caos: 'boom' };
@@ -205,9 +207,9 @@ function vTv(S) {
 function vSheet(S, p) {
   return `<div class="in"><div class="row"><h2 class="grow">Eccoci</h2><button class="chip em" data-a="menu" aria-label="Chiudi">✕</button></div>
   ${S.round && S.phase.n !== 'finale' ? `${btn('pause', '🍽️ Pausa: si mangia!')}${secret(S, p)}${claim(S, p)}<details><summary>Chi c'è in casa</summary>${S.ents.map(e => `<p>${e.emoji} <b>${esc(cap(nm(e)))}</b>: ${esc(e.hid ? 'mai vist' + (e.g === 'f' ? 'a' : 'o') : (stTxt(e, kid(p)) || TRAITS[e.trait][1]) + ', ' + roomOf(S, e.room).in)}</p>`).join('')}</details><details><summary>Cosa è successo finora</summary>${[...S.log].filter(l => l.r < S.round || !['passo', 'montaggio'].includes(S.phase.n)).reverse().map(l => `<p><b>${esc(l.h)}</b><br>${esc(kid(p) ? l.k : l.a)}</p>`).join('') || '<p>Ancora niente. Godetevela.</p>'}</details>` : ''}
-  <details><summary>Fai entrare qualcun altro</summary>${qr()}<div class="code" style="color:var(--rosso)">${net.code}</div></details>
+  ${net.solo ? '' : `<details><summary>Fai entrare qualcun altro</summary>${qr()}<div class="code" style="color:var(--rosso)">${net.code}</div></details>`}
   <button class="btn alt" data-a="rules">Come si gioca?</button>
-  ${isBoss(S) && present(S).length > 1 ? `<details><summary>Qualcuno è andato a dormire</summary><div class="chips">${present(S).filter(x => x.id !== pid).map(x => `<button class="chip" data-a="kick" data-v="${x.id}">Saluta ${esc(x.name)}</button>`).join('')}</div></details>` : ''}
+  ${!net.solo && isBoss(S) && present(S).length > 1 ? `<details><summary>Qualcuno è andato a dormire</summary><div class="chips">${present(S).filter(x => x.id !== pid).map(x => `<button class="chip" data-a="kick" data-v="${x.id}">Saluta ${esc(x.name)}</button>`).join('')}</div></details>` : ''}
   ${btn('sound', sound ? '🔊 Suoni accesi' : '🔇 Suoni spenti', 'alt')}<button class="lnk" data-a="leave">Esci dalla partita</button></div>`;
 }
 
@@ -225,8 +227,8 @@ function draw() {
   if (p?.gone) { leave(); return; }
   const key = phaseKey(S) + S.game;
   if (key !== lastKey) { const first = !lastKey; lastKey = key; L = { sheet: L.sheet }; if (S.phase.n === 'bottone') L.sheet = false; scrollTo(0, 0); if (!first) { (SND[S.phase.n] || (() => {}))(); if (['evento', 'mosse', 'processo'].includes(S.phase.n)) buzz(60); } }
-  document.body.className = (tv ? 'tv ' : '') + (S.phase.n === 'lobby' || tv ? '' : p.role);
-  let h = tv ? vTv(S) : `<section class="col grow" data-k="${key}">${S.round && !['bottone', 'finale'].includes(S.phase.n) ? top(S) : ''}${VIEWS[S.phase.n](S, p)}</section>`;
+  document.body.className = (tv ? 'tv ' : '') + (net.solo ? 'solo ' : '') + (S.phase.n === 'lobby' || tv ? '' : p.role);
+  let h = tv ? vTv(S) : `${net.solo ? vSeats(S) : ''}<section class="col grow" data-k="${key}">${S.round && !['bottone', 'finale'].includes(S.phase.n) ? top(S) : ''}${VIEWS[S.phase.n](S, p)}</section>`;
   if (S.pause) h += `<div class="pausa" data-k="pausa"><div class="big">🍽️</div><h2>Si mangia.</h2><p>${esc(S.pause.by)} ha fermato il tempo.</p>${tv ? '' : btn('resume', 'Riprendiamo')}</div>`;
   paint(app, h); paint($('#sheet'), L.sheet === 'rules' ? vRules() : L.sheet === 'custom' && S.phase.n === 'lobby' ? vCustom(S) : L.sheet && L.sheet !== 'custom' && p ? vSheet(S, p) : ''); clock();
   for (const f of S.feed) if (f.id > feedSeen) { if (feedSeen) toast(f.t); feedSeen = f.id; } if (!feedSeen) feedSeen = 1;
@@ -245,16 +247,21 @@ function connect(code, create) {
   const join = () => { if (net?.S && !net.S.players[pid]) net.do({ t: 'join', name: me.name, role: me.role || 'adulto', av: me.av }); };
   const n = net; const iv = setInterval(() => { if (net !== n) return clearInterval(iv); if (!n.S && Date.now() - n.born > 9000 && n.online()) n.restore(); if (n.S && !n.S.players[pid] && !n.pend.size) join(); if (n.S?.players[pid] && !L.back) { L.back = 1; if (n.S.players[pid].off) n.do({ t: 'join', name: me.name, role: me.role, av: me.av }); } }, 300);
 }
-function leave() { const n = net; net = null; if (n) { n.do({ t: 'leave' }); setTimeout(() => n.stop(), 900); } store.set('ntn-room', ''); history.replaceState(null, '', location.pathname + location.search); L = {}; lastKey = ''; paint($('#sheet'), ''); render(); }
+// Prova da soli: nessuna connessione, e la vista passa da un posto all'altro del tavolo
+const home = pid;
+function playSolo() { tv = false; lastKey = ''; feedSeen = 0; net = new Solo({ pid, name: me.name, role: me.role, av: me.av, onChange: render }); stayAwake(); }
+const vSeats = S => `<nav class="seats" data-k="seats" aria-label="Che cosa vedi"><span aria-hidden="true">👁️</span>${['bambino', 'adulto'].map(r => { const x = S.players[net.seats[r]]; return `<button data-a="see" data-v="${r}" aria-pressed="${pid === x.id}">${r === 'bambino' ? '🦸' : '🧹'} ${esc(x.name)}</button>`; }).join('')}<button class="x" data-a="leave" aria-label="Esci dalla prova">✕</button></nav>`;
+function leave() { pid = home;  const n = net; net = null; if (n) { n.do({ t: 'leave' }); setTimeout(() => n.stop(), 900); } store.set('ntn-room', ''); history.replaceState(null, '', location.pathname + location.search); L = {}; lastKey = ''; paint($('#sheet'), ''); render(); }
 const go = m => { net.do({ t: 'move', ...m }); L.sel = L.ent = null; buzz(30); splat(); scrollTo(0, 0); };
 function keep() { const I = L.inv; if (!I) return; for (const [id, k] of [['iname', 'name'], ['ipow', 'pname'], ['idis', 'dis']]) if ($('#' + id)) I[k] = $('#' + id).value; }
 function invNext() { keep(); const I = L.inv; if (I.step < 2) { if (I.step === 1 && I.pname && !I.pfx) I.pfx = rand(Object.keys(MAGIC)); I.step++; } else net.do({ t: 'invent', ...I }); scrollTo(0, 0); }
 const ACT = {
   bop() { bopN++; L.bop = 1; beep([[180 + bopN * 40, .2]], 'square', .07); buzz(25); },
-  create() { L = { scr: 'join', create: 1 }; }, av(v) { me.av = v; }, role(v) { me.role = v; L.err = ''; },
+  create() { L = { scr: 'join', create: 1 }; }, solo() { L = { scr: 'join', solo: 1 }; }, see(v) { pid = net.see(v); const s = L.sheet; L = { sheet: s }; lastKey = ''; scrollTo(0, 0); splat('👀'); }, av(v) { me.av = v; }, role(v) { me.role = v; L.err = ''; },
   enter() {
     me.name = $('#name').value.trim(); if (!me.name) { L.err = 'Prima il nome. Anche finto.'; render(); $('#name').focus(); return; } if (!me.role) { L.err = 'Bambino o adulto? Decidi con il cuore.'; return; }
     store.set('ntn-name', me.name); store.set('ntn-av', me.av); store.set('ntn-role', me.role);
+    if (L.solo) return playSolo();
     if (L.create) { const code = newCode(), S = newState(crypto.getRandomValues(new Uint32Array(1))[0], code); connect(code, S); } else connect(L.code);
   },
   tv() { L.tv = 1; connect(L.code); }, menu() { L.sheet = !L.sheet; }, rules() { L.sheet = 'rules'; $('#sheet').scrollTop = 0; }, custom() { if (!tv) L.sheet = 'custom'; }, closesheet() { L.sheet = false; },

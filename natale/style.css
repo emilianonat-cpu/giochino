@@ -186,3 +186,11 @@ details summary{cursor:pointer;font-weight:800;text-align:center;padding:10px;te
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .stick{position:sticky;bottom:98px;z-index:4}
 .stick .btn{animation:chiama 1.4s ease-in-out infinite}
+
+/* prova da soli: cambio di vista sempre a portata di pollice */
+.seats{display:flex;gap:8px;align-items:center;padding:8px 0 10px}
+.seats span{font-size:14px;font-weight:700;opacity:.85}
+.seats button{flex:1;min-height:44px;border:3px solid currentColor;border-radius:14px;background:transparent;color:inherit;font:inherit;font-weight:800;padding:4px 10px;opacity:.6}
+
+.seats .x{flex:0 0 44px;opacity:1;padding:0}
+.seats button[aria-pressed=true]{opacity:1;background:#fff;color:#1b1b1b}
